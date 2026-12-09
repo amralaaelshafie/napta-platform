@@ -64,10 +64,10 @@ function footer() {
   const f = T.footer;
   return `<footer class="ftr"><div class="wrap"><div class="cols">
    <div>${logo(1)}<p class="small" style="margin-top:16px;max-width:34ch">${f.about}</p>
-    <p class="small" style="margin-top:14px;display:grid;gap:6px"><span>${ic('mail',16)} ${f.email}: <span class="ph">${f.contactPh}</span></span><span>${ic('phone',16)} ${f.phone}: ${phones()}</span><span>${ic('phone',16)} ${f.whatsapp}: <span class="ph">${f.contactPh}</span></span></p></div>
+    <p class="small" style="margin-top:14px;display:grid;gap:6px"><span>${ic('mail',16)} ${f.email}: <a href="mailto:${EMAIL}" style="display:inline;padding:0;color:inherit" dir="ltr">${EMAIL}</a></span><span>${ic('phone',16)} ${f.phone}: ${phones()}</span><span>${ic('phone',16)} ${f.whatsapp}: ${PHONES.map(n=>`<a class="num" href="https://wa.me/2${n}" target="_blank" rel="noopener" style="display:inline;padding:0;color:inherit">${fmtPh(n)}</a>`).join(' · ')}</span></p></div>
    <div><h4>${f.explore}</h4>${['programs','quran','arabic','foundations','pricing'].map(k=>`<a href="#${k}">${T.ttl[k]}</a>`).join('')}</div>
    <div><h4>${f.company}</h4>${['about','how','teachers','teach'].map(k=>`<a href="#${k}">${T.ttl[k]}</a>`).join('')}</div>
-   <div><h4>${f.help}</h4>${['faq','contact','login'].map(k=>`<a href="#${k}">${T.ttl[k]}</a>`).join('')}<a href="#home" data-act="noop">${f.privacy}</a><a href="#home" data-act="noop">${f.terms}</a><a href="#home" data-act="noop">${f.safety}</a></div>
+   <div><h4>${f.help}</h4>${['faq','contact','login'].map(k=>`<a href="#${k}">${T.ttl[k]}</a>`).join('')}<a href="app.html#/privacy">${f.privacy}</a><a href="app.html#/terms">${f.terms}</a></div>
   </div><div class="base"><span>${f.rights}</span><span>${f.proto}</span></div></div></footer>`;
 }
 const fmtPh = n => '+20 ' + n.slice(1,4) + ' ' + n.slice(4,7) + ' ' + n.slice(7);
@@ -98,8 +98,12 @@ function hero() {
 function programCards() {
   return `<div class="g3">${T.programs.map(p => `<a class="card prog" href="#${p.id}"><div class="top"><div class="glyph" aria-hidden="true">${p.glyph}</div><h3 class="h3" style="margin:14px 0 8px">${p.title}</h3><p class="muted small">${p.short}</p>${checkList(p.points)}</div><div class="bottom" style="padding-top:22px"><span class="link">${T.common.learn} ${ic('arrow',18,'flip')}</span></div></a>`).join('')}</div>`;
 }
-function teacherCards(n = 3) {
-  return `<div class="g3">${Array.from({length:n},(_,i)=>`<div class="card tcard"><div class="ph-img" role="img" aria-label="${T.teach.cardNote}"></div><div class="body"><h3 class="h3"><span class="ph">${T.teach.card} ${i+1}</span></h3><p class="xs muted">${T.teach.cardNote}</p><div class="tags"><span class="tag">${T.teach.specs[i%3]}</span><span class="tag">AR · EN</span></div></div></div>`).join('')}</div>`;
+const TEACHERS = [
+  { ar: 'أ. أسماء', en: 'Ms. Asmaa', qa: 'جامعة الأزهر، كلية التجارة (شعبة اللغة الإنجليزية)', qe: 'Al-Azhar University, Faculty of Commerce (English section)', i: 'أ' },
+  { ar: 'أ. عمرو علاء', en: 'Mr. Amr Alaa', qa: 'جامعة الأزهر، بكالوريوس الإعلام (إذاعة وتليفزيون)', qe: 'Al-Azhar University, B.A. Mass Media (Radio & TV)', i: 'ع' }
+];
+function teacherCards() {
+  return `<div class="g3">${TEACHERS.map(x=>`<div class="card tcard"><div class="ph-img" aria-hidden="true" style="display:grid;place-items:center;font:700 64px/1 var(--ar,inherit);color:var(--forest,#245C45);background:var(--botanical,#DCE9D8)">${x.i}</div><div class="body"><h3 class="h3">${L==='ar'?x.ar:x.en}</h3><p class="xs muted">${L==='ar'?x.qa:x.qe}</p><div class="tags"><span class="tag">AR · EN</span></div></div></div>`).join('')}</div>`;
 }
 const faqList = (items) => `<div class="faq">${items.map(f => `<details><summary>${f.q}<span class="pm">${ic('plus',16)}</span></summary><div>${ph(f.a)}</div></details>`).join('')}</div>`;
 const ctaBand = () => `<section class="sec"><div class="wrap"><div class="cta-band"><div><h2 class="h2">${T.ctaBand.title}</h2><p class="lead" style="color:#CFE0CC;margin-top:12px">${T.ctaBand.lead}</p></div><div class="btn-row"><a class="btn gold" href="app.html#/signup">${T.nav.trial}</a><a class="btn ghost" style="color:var(--cream);border-color:#7EAA83" href="#programs">${T.ctaBand.alt}</a></div></div></div></section>`;
@@ -113,7 +117,6 @@ function home() {
    <section class="sec"><div class="wrap"><div class="g2" style="align-items:start;margin-bottom:40px"><div>${secHead(t.kicker, t.title, t.lead)}</div><div style="padding-top:8px">${checkList(t.criteria)}<a class="btn ghost" style="margin-top:22px" href="#teachers">${T.nav.teachers}</a></div></div>${teacherCards()}</div></section>
    <section class="sec white"><div class="wrap g2"><div>${photoImg('teacher', b.photoAlt, true, 928, 1152)}</div><div>${secHead(b.kicker, b.title)}<div style="display:grid;gap:22px">${b.items.map((x,i)=>`<div style="display:flex;gap:16px"><div class="ico">${ic(['book','globe','heart','sun'][i],22)}</div><div><h3 class="h3">${x.t}</h3><p class="muted small" style="margin:4px 0 0">${x.d}</p></div></div>`).join('')}</div></div></div></section>
    <section class="sec green"><div class="wrap">${secHead(j.kicker, j.title, j.lead)}<div class="journey">${j.stages.map((s,i)=>`<div class="stage-j">${ic('leaf',22+ i*6)}<h3 class="h3">${s.t}</h3><p class="small muted" style="margin:0">${s.d}</p></div>`).join('')}</div></div></section>
-   <section class="sec"><div class="wrap">${secHead(q.kicker, q.title, q.note)}<div class="g3">${q.items.map(x=>`<figure class="quote" style="margin:0"><blockquote class="q" style="margin:0"><span class="ph">${x}</span></blockquote><figcaption class="who"><i aria-hidden="true"></i><span class="small muted">${q.who}</span></figcaption></figure>`).join('')}</div></div></section>
    <section class="sec white"><div class="wrap g2" style="align-items:start"><div>${secHead(T.faqSec.kicker, T.faqSec.title)}<p class="muted">${T.common.orContact}</p><a class="btn ghost" href="#contact" style="margin-top:8px">${T.common.talk}</a></div><div>${faqList(T.faq.slice(0,6))}<a class="link" href="#faq" style="margin-top:18px">${T.faqSec.more} ${ic('arrow',18,'flip')}</a></div></div></section>` + ctaBand();
 }
 
@@ -133,7 +136,7 @@ function programDetail(id) {
    <section class="sec white"><div class="wrap"><p class="xs"><span class="ph">${s.curriculum}</span></p><div class="g2" style="align-items:start;margin-top:18px"><div><h2 class="h3" style="font-size:26px;margin-bottom:14px">${s.forWho}</h2>${checkList(d.forWho)}</div><div><h2 class="h3" style="font-size:26px;margin-bottom:14px">${s.learn}</h2>${checkList(d.learn)}</div></div></div></section>
    <section class="sec"><div class="wrap g3">
     <div class="card"><div class="ico">${ic('video',22)}</div><h3 class="h3">${s.format}</h3><p class="muted small">${s.format1}</p></div>
-    <div class="card"><div class="ico">${ic('clock',22)}</div><h3 class="h3">${L==='ar'?'المدة والتكرار':'Duration & frequency'}</h3><p class="muted small">${s.format2} <span class="ph">${L==='ar'?'بانتظار التأكيد':'To confirm'}</span></p></div>
+    <div class="card"><div class="ico">${ic('clock',22)}</div><h3 class="h3">${L==='ar'?'المدة والتكرار':'Duration & frequency'}</h3><p class="muted small">${s.format2}</p></div>
     <div class="card"><div class="ico">${ic('chart',22)}</div><h3 class="h3">${s.tracking}</h3><p class="muted small">${d.tracking}</p></div></div></section>` + ctaBand();
 }
 function aboutPage() {
@@ -180,7 +183,7 @@ function contactPage() {
     <div class="field"><label for="cmsg">${c.msg}</label><textarea class="input" id="cmsg"></textarea></div><button class="btn" type="submit">${c.send}</button></form>`;
   return pageHero(c.title, c.lead, crumbs([null, T.ttl.contact])) +
   `<section class="sec white" style="padding-top:48px"><div class="wrap g2" style="align-items:start"><div class="card" style="background:var(--paper);border:1px solid var(--line)">${form}</div>
-   <div style="display:grid;gap:16px"><div class="card" style="flex-direction:row;align-items:center"><div class="ico">${ic('phone',22)}</div><div><b>${T.footer.phone}</b><div style="display:grid;gap:2px">${PHONES.map(n=>`<a class="num" style="font-weight:600;text-decoration:none" href="tel:+2${n}">${fmtPh(n)}</a>`).join('')}</div></div></div>${[['mail',T.footer.email],['phone',T.footer.whatsapp]].map(([i,t])=>`<div class="card" style="flex-direction:row;align-items:center"><div class="ico">${ic(i,22)}</div><div><b>${t}</b><div><span class="ph">${T.footer.contactPh}</span></div></div></div>`).join('')}<div class="note">${ic('info',20)}<span>${T.common.orContact} <a href="#faq">${T.ttl.faq}</a></span></div></div></div></section>`;
+   <div style="display:grid;gap:16px"><div class="card" style="flex-direction:row;align-items:center"><div class="ico">${ic('phone',22)}</div><div><b>${T.footer.phone}</b><div style="display:grid;gap:2px">${PHONES.map(n=>`<a class="num" style="font-weight:600;text-decoration:none" href="tel:+2${n}">${fmtPh(n)}</a>`).join('')}</div></div></div>${[['mail',T.footer.email,`<a href="mailto:${EMAIL}" style="display:inline;padding:0;color:inherit" dir="ltr">${EMAIL}</a>`],['phone',T.footer.whatsapp,`${PHONES.map(n=>`<a class="num" href="https://wa.me/2${n}" target="_blank" rel="noopener" style="display:inline;padding:0;color:inherit">${fmtPh(n)}</a>`).join(' · ')}`]].map(([i,t,v])=>`<div class="card" style="flex-direction:row;align-items:center"><div class="ico">${ic(i,22)}</div><div><b>${t}</b><div style="font-weight:600">${v}</div></div></div>`).join('')}<div class="note">${ic('info',20)}<span>${T.common.orContact} <a href="#faq">${T.ttl.faq}</a></span></div></div></div></section>`;
 }
 
 /* ---------- form helpers ---------- */
