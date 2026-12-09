@@ -606,7 +606,7 @@ document.addEventListener('change', async e => { if (e.target.id !== 'cfu') retu
 addEventListener('hashchange', () => { if (S.route !== 'class') { if (C.ch) { sb.removeChannel(C.ch); C.ch = null; ctx = null; } callStop(); V.lid = null; } });
 
 /* ===== in-platform video (WebRTC 1:1, Supabase Realtime signaling) + live captions ===== */
-const V = { joined: false, lid: null, role: 'A', stream: null, mic: true, cam: true, pc: null, tx: {}, ch: null, remote: null, peer: null, peerRef: null, ice: [], conn: '', rec: null, recOn: false, tr: {}, ccT: null };
+const V = { sid: '', psid: '', oid: 0, audioBlocked: false, joined: false, lid: null, role: 'A', stream: null, mic: true, cam: true, pc: null, tx: {}, ch: null, remote: null, peer: null, peerRef: null, ice: [], conn: '', rec: null, recOn: false, tr: {}, ccT: null };
 const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }];
 const live = k => V.stream?.getTracks().find(x => x.kind === k && x.readyState === 'live') || null;
 const peerName = () => V.role === 'T' ? (C.l.child?.name || t('Student', 'الطالب')) : (C.l.teacher?.profile?.full_name || t('Teacher', 'المعلم'));
@@ -639,24 +639,31 @@ async function pjStart() {
 /* --- call --- */
 function vidsHTML() {
   if (V.role === 'A') return `<div class="cls-vids"><div class="vt wait-t">${ic('shield', 22)}<span>${t('Admin view: board and chat only', 'عرض الإدارة: السبورة والدردشة فقط')}</span></div></div>`;
-  return `<div class="cls-vids"><div class="vt" id="tpeer"><video id="vpeer" autoplay playsinline></video><div class="voff" hidden><span class="avatar">${esc(peerName().slice(0, 1))}</span></div><div class="vwait"><div class="spin2"></div><span></span></div><span class="vn"></span></div>
+  return `<div class="cls-vids"><div class="vt" id="tpeer"><video id="vpeer" autoplay playsinline muted></video><audio id="apeer" autoplay></audio><button class="vunmute" data-act="vaudio" hidden>${ic('spk', 18)} ${t('Tap to hear', 'اضغط لتشغيل الصوت')}</button><div class="voff" hidden><span class="avatar">${esc(peerName().slice(0, 1))}</span></div><div class="vwait"><div class="spin2"></div><span></span></div><span class="vn"></span></div>
    <div class="vt" id="tme"><video id="vme" autoplay playsinline muted></video><div class="voff" hidden><span class="avatar">${esc(myName().slice(0, 1))}</span></div><span class="vn"></span></div></div>`;
 }
 function updTiles() {
   const pe = $('#tpeer'), me = $('#tme'); if (!pe || !me) return;
   const vm = $('#vme'); if (vm.srcObject !== V.stream) vm.srcObject = V.stream; const camMe = !!live('video') && V.cam;
   vm.hidden = !camMe; me.querySelector('.voff').hidden = camMe; me.querySelector('.vn').innerHTML = `${V.mic ? '' : ic('micoff', 14)} ${esc(t('You', 'أنت'))}`;
-  const vp = $('#vpeer'); if (V.remote && vp.srcObject !== V.remote) { vp.srcObject = V.remote; vp.play?.().catch(() => {}); }
+  const vp = $('#vpeer'), ap = $('#apeer');
+  if (V.remote) { const vt = V.remote.getVideoTracks()[0], at = V.remote.getAudioTracks()[0];
+    if (vt && vp.srcObject?.getVideoTracks?.()[0] !== vt) { vp.srcObject = new MediaStream([vt]); vp.play?.().catch(() => {}); }
+    if (at && ap.srcObject?.getAudioTracks?.()[0] !== at) { ap.srcObject = new MediaStream([at]); playAudio(); } }
+  pe.querySelector('.vunmute').hidden = !V.audioBlocked;
   const here = !!V.peer, conn = V.conn === 'connected';
+  pe.classList.toggle('bad', V.conn === 'failed');
   pe.querySelector('.vwait').hidden = here && conn;
   pe.querySelector('.vwait span').textContent = !here ? (V.role === 'T' ? t('Waiting for the student…', 'في انتظار الطالب…') : t('Waiting for the teacher…', 'في انتظار المعلم…')) : V.conn === 'failed' ? t('Connection failed. Use the backup call.', 'الاتصال فشل. استخدم المكالمة البديلة.') : t('Connecting…', 'جاري الاتصال…');
   const camP = here && conn && V.peer.cam; vp.hidden = !camP; pe.querySelector('.voff').hidden = !(here && conn && !V.peer.cam);
   pe.querySelector('.vn').hidden = !(here && conn); pe.querySelector('.vn').innerHTML = here ? `${V.peer.mic ? '' : ic('micoff', 14)} ${esc(peerName())}` : esc(peerName());
 }
 const sig = m => V.ch?.send({ type: 'broadcast', event: 'sig', payload: { ...m, from: S.me.id } });
-const meta = () => ({ role: V.role, mic: V.mic, cam: V.cam && !!live('video') });
+const meta = () => ({ role: V.role, sid: V.sid, mic: V.mic, cam: V.cam && !!live('video') });
+function playAudio() { const ap = $('#apeer'); if (!ap) return; ap.muted = false; ap.volume = 1; const p = ap.play(); if (p) p.then(() => { if (V.audioBlocked) { V.audioBlocked = false; updTiles(); } }).catch(() => { V.audioBlocked = true; const b = $('#tpeer .vunmute'); if (b) b.hidden = false; }); }
 async function callStart() {
   if (V.role === 'A' || V.ch) return updTiles();
+  V.sid = Math.random().toString(36).slice(2, 10);
   V.ch = sb.channel('call-' + C.l.id, { config: { presence: { key: S.me.id }, broadcast: { self: false } } });
   V.ch.on('broadcast', { event: 'sig' }, ({ payload }) => onSig(payload).catch(e => console.error(e)))
     .on('presence', { event: 'sync' }, onPresence)
@@ -665,7 +672,7 @@ async function callStart() {
 }
 function onPresence() {
   const stt = V.ch.presenceState(); let other = null, ref = null;
-  for (const [k, arr] of Object.entries(stt)) { if (k === S.me.id) continue; const m = arr[arr.length - 1]; if ((V.role === 'T' && m.role === 'S') || (V.role === 'S' && m.role === 'T')) { other = m; ref = m.presence_ref; } }
+  for (const [k, arr] of Object.entries(stt)) { if (k === S.me.id) continue; const m = arr[arr.length - 1]; if ((V.role === 'T' && m.role === 'S') || (V.role === 'S' && m.role === 'T')) { other = m; ref = m.sid || m.presence_ref; } }
   const was = !!V.peer;
   if (other && !was) { toast(V.role === 'T' ? t(`${peerName()} joined the lesson`, `${peerName()} دخل الحصة`) : t('The teacher joined the lesson', 'المعلم دخل الحصة')); chime(); }
   if (!other && was) { toast(V.role === 'T' ? t(`${peerName()} left the lesson`, `${peerName()} خرج من الحصة`) : t('The teacher left the lesson', 'المعلم خرج من الحصة')); V.pc?.close(); V.pc = null; V.remote = null; V.conn = ''; V.peerRef = null; }
@@ -676,19 +683,19 @@ function onPresence() {
 }
 function newPC() {
   V.pc?.close(); const pc = new RTCPeerConnection({ iceServers: ICE }); V.pc = pc; V.ice = []; V.remote = new MediaStream(); V.tx = {};
-  pc.ontrack = e => { if (!V.remote.getTracks().includes(e.track)) V.remote.addTrack(e.track); updTiles(); };
-  pc.onicecandidate = e => { if (e.candidate) sig({ t: 'ice', c: e.candidate.toJSON() }); };
+  pc.ontrack = e => { if (!V.remote.getTracks().includes(e.track)) V.remote.addTrack(e.track); e.track.onunmute = () => updTiles(); updTiles(); };
+  pc.onicecandidate = e => { if (e.candidate) sig({ t: 'ice', oid: V.oid, c: e.candidate.toJSON() }); };
   pc.onconnectionstatechange = () => { if (V.pc !== pc) return; V.conn = pc.connectionState; updTiles(); if (pc.connectionState === 'failed' && V.role === 'T') setTimeout(() => { if (V.pc === pc && V.peer) offer(); }, 3000); };
   return pc;
 }
 async function applyTracks() { const a = live('audio'), v = live('video'); if (a) a.enabled = V.mic; if (V.tx.a) await V.tx.a.sender.replaceTrack(a); if (V.tx.v) await V.tx.v.sender.replaceTrack(V.cam ? v : null); }
-async function offer() { const pc = newPC(); V.tx.a = pc.addTransceiver('audio', { direction: 'sendrecv' }); V.tx.v = pc.addTransceiver('video', { direction: 'sendrecv' }); await applyTracks(); await pc.setLocalDescription(await pc.createOffer()); sig({ t: 'offer', sdp: pc.localDescription.toJSON() }); }
+async function offer() { const pc = newPC(); V.tx.a = pc.addTransceiver('audio', { direction: 'sendrecv' }); V.tx.v = pc.addTransceiver('video', { direction: 'sendrecv' }); await applyTracks(); await pc.setLocalDescription(await pc.createOffer()); V.oid = Date.now(); sig({ t: 'offer', oid: V.oid, sdp: pc.localDescription.toJSON() }); }
 async function flushIce() { const pc = V.pc; for (const c of V.ice.splice(0)) await pc.addIceCandidate(c).catch(() => {}); }
 async function onSig(m) {
   if (V.role === 'A') return;
-  if (m.t === 'offer' && V.role === 'S') { const pc = newPC(); await pc.setRemoteDescription(m.sdp); for (const tr of pc.getTransceivers()) { tr.direction = 'sendrecv'; V.tx[tr.receiver.track.kind === 'audio' ? 'a' : 'v'] = tr; } await applyTracks(); await pc.setLocalDescription(await pc.createAnswer()); sig({ t: 'answer', sdp: pc.localDescription.toJSON() }); await flushIce(); }
-  else if (m.t === 'answer' && V.role === 'T' && V.pc && V.pc.signalingState === 'have-local-offer') { await V.pc.setRemoteDescription(m.sdp); await flushIce(); }
-  else if (m.t === 'ice') { if (V.pc?.remoteDescription) await V.pc.addIceCandidate(m.c).catch(() => {}); else V.ice.push(m.c); }
+  if (m.t === 'offer' && V.role === 'S') { V.oid = m.oid; const pc = newPC(); await pc.setRemoteDescription(m.sdp); for (const tr of pc.getTransceivers()) { tr.direction = 'sendrecv'; V.tx[tr.receiver.track.kind === 'audio' ? 'a' : 'v'] = tr; } await applyTracks(); await pc.setLocalDescription(await pc.createAnswer()); V.oid = m.oid; sig({ t: 'answer', oid: m.oid, sdp: pc.localDescription.toJSON() }); await flushIce(); }
+  else if (m.t === 'answer' && V.role === 'T' && V.pc && m.oid === V.oid && V.pc.signalingState === 'have-local-offer') { await V.pc.setRemoteDescription(m.sdp); await flushIce(); }
+  else if (m.t === 'ice') { if (m.oid && m.oid !== V.oid) return; if (V.pc?.remoteDescription) await V.pc.addIceCandidate(m.c).catch(() => {}); else V.ice.push(m.c); }
   else if (m.t === 'smic' && V.role === 'S') { await setMic(m.on); toast(m.on ? t('The teacher turned your mic on', 'المعلم فتح المايك بتاعك') : t('The teacher muted your mic', 'المعلم قفل المايك بتاعك')); }
   else if (m.t === 'cc') showCC(m);
   else if (m.t === 'ccerr' && V.role === 'T') toast(t('The student’s browser does not support live captions. Ask them to use Chrome or Edge.', 'متصفح الطالب مش بيدعم الترجمة. خليه يستخدم Chrome أو Edge.'), 1);
@@ -738,11 +745,13 @@ function showCC(m) {
 Object.assign(ACTS, {
   pjmic: async () => { V.mic = !V.mic; if (V.mic) await getTrack('audio'); else dropTrack('audio'); pjPaint(); },
   pjcam: async () => { V.cam = !V.cam; if (V.cam) { if (!await getTrack('video')) V.cam = false; } else dropTrack('video'); pjPaint(); },
-  vjoin: async () => { V.joined = true; render(); },
+  vjoin: async () => { V.joined = true; try { const a = new (window.AudioContext || window.webkitAudioContext)(); await a.resume(); a.close(); } catch (e) {} render(); },
+  vaudio: () => playAudio(),
   vmic: () => setMic(!V.mic), vcam: () => setCam(!V.cam),
   smic: () => { if (!V.peer) return; sig({ t: 'smic', on: !V.peer.mic }); toast(V.peer.mic ? t('Muting the student…', 'جاري قفل مايك الطالب…') : t('Turning the student’s mic on…', 'جاري فتح مايك الطالب…')); },
   ccset: async d => { await setPlan({ cc: { ...cc(), [d.k]: !cc()[d.k] } }); ccSync(); },
 });
+window.NAPTA_DEBUG = () => ({ sig: V.pc?.signalingState, ice: V.pc?.iceConnectionState, conn: V.conn, peer: !!V.peer, oid: V.oid });
 
 /* NAPTA platform — admin */
 NAV.admin = [['a-home', 'home', ['Overview', 'نظرة عامة']], ['a-payments', 'card', ['Payments', 'المدفوعات']], ['a-children', 'users', ['Students', 'الطلاب']], ['a-teachers', 'book', ['Teachers', 'المعلمون']], ['a-lessons', 'cal', ['Lessons', 'الحصص']], ['a-packages', 'gear', ['Packages', 'الباقات']]];
