@@ -388,3 +388,13 @@ begin
 end $$;
 drop trigger if exists profiles_promote_admin on profiles;
 create trigger profiles_promote_admin before insert on profiles for each row execute function promote_admin();
+
+-- ---------- Data API grants (new projects don't auto-grant; RLS still enforces row access) ----------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+grant select on public.packages to anon;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant usage, select on sequences to authenticated;
+alter default privileges in schema public grant execute on functions to authenticated;
