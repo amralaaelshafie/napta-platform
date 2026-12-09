@@ -128,6 +128,5 @@ begin
 end $$;
 grant execute on function notify_join(uuid) to authenticated;
 
--- 4) phone-only parents: phone is unique per profile
-create unique index if not exists profiles_phone_uq on profiles(phone) where phone is not null and phone <> '';
+-- 4) phone-only parents: login uniqueness comes from the phone-based auth email (no profiles.phone index; old test data had duplicates)
 select 'ok' as v2;
