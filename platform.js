@@ -345,12 +345,24 @@ FORMS.hwF = async f => {
 VIEWS['p-progress'] = { role: 'parent', title: ['Progress', 'التقدم'], nav: 'p-home', async render() {
   const ks = await kids(); if (S.params.c) curKid = S.params.c; const k = pickKid(ks); if (!k) return '';
   const pr = await q(sb.from('progress').select('*').eq('child_id', k.id));
-  return kidSwitch(ks) + `<section class="panel"><header><h2>${t("Juz' Amma map", 'خريطة جزء عمّ')} · ${esc(k.name)}</h2>${st('ok', `${n(pr.filter(p => p.state === 'memorized').length)} / 37`)}</header>${surMap(pr)}</section>`;
+  return kidSwitch(ks) + `<section class="panel"><header><h2>${t('Memorization map', 'خريطة الحفظ')} · ${esc(k.name)}</h2>${st('ok', `${n(pr.filter(p => p.state === 'memorized' && !p.unit.startsWith('juz:')).length)} / 114 ${t('surahs', 'سورة')}`)}</header>${surMap(pr)}</section>`;
 } };
-const SURAHS = ['النبأ', 'النازعات', 'عبس', 'التكوير', 'الانفطار', 'المطففين', 'الانشقاق', 'البروج', 'الطارق', 'الأعلى', 'الغاشية', 'الفجر', 'البلد', 'الشمس', 'الليل', 'الضحى', 'الشرح', 'التين', 'العلق', 'القدر', 'البينة', 'الزلزلة', 'العاديات', 'القارعة', 'التكاثر', 'العصر', 'الهمزة', 'الفيل', 'قريش', 'الماعون', 'الكوثر', 'الكافرون', 'النصر', 'المسد', 'الإخلاص', 'الفلق', 'الناس'];
-const surMap = (pr, editable) => { const m = Object.fromEntries(pr.map(p => [p.unit, p.state])); const cls = { memorized: 'm', revision: 'r', current: 'c' };
-  return `<div class="legend"><span><i style="background:var(--forest)"></i>${t('Memorized', 'محفوظة')}</span><span><i style="background:var(--botanical)"></i>${t('Revision', 'مراجعة')}</span><span><i style="background:var(--paper);border:1.5px solid var(--gold)"></i>${t('Current', 'الحالية')}</span></div>
-  <div class="smap">${SURAHS.map((s, i) => `<${editable ? 'button' : 'div'} class="sur ${cls[m[s]] || ''}" ${editable ? `data-act="sur" data-u="${s}" data-s="${m[s] || ''}"` : ''}>${s}<small>${78 + i}</small></${editable ? 'button' : 'div'}>`).join('')}</div>`; };
+const QURAN = [["الفاتحة", 1], ["البقرة", 1], ["آل عمران", 3], ["النساء", 4], ["المائدة", 6], ["الأنعام", 7], ["الأعراف", 8], ["الأنفال", 9], ["التوبة", 10], ["يونس", 11], ["هود", 11], ["يوسف", 12], ["الرعد", 13], ["إبراهيم", 13], ["الحجر", 14], ["النحل", 14], ["الإسراء", 15], ["الكهف", 15], ["مريم", 16], ["طه", 16], ["الأنبياء", 17], ["الحج", 17], ["المؤمنون", 18], ["النور", 18], ["الفرقان", 18], ["الشعراء", 19], ["النمل", 19], ["القصص", 20], ["العنكبوت", 20], ["الروم", 21], ["لقمان", 21], ["السجدة", 21], ["الأحزاب", 21], ["سبأ", 22], ["فاطر", 22], ["يس", 22], ["الصافات", 23], ["ص", 23], ["الزمر", 23], ["غافر", 24], ["فصلت", 24], ["الشورى", 25], ["الزخرف", 25], ["الدخان", 25], ["الجاثية", 25], ["الأحقاف", 26], ["محمد", 26], ["الفتح", 26], ["الحجرات", 26], ["ق", 26], ["الذاريات", 26], ["الطور", 27], ["النجم", 27], ["القمر", 27], ["الرحمن", 27], ["الواقعة", 27], ["الحديد", 27], ["المجادلة", 28], ["الحشر", 28], ["الممتحنة", 28], ["الصف", 28], ["الجمعة", 28], ["المنافقون", 28], ["التغابن", 28], ["الطلاق", 28], ["التحريم", 28], ["الملك", 29], ["القلم", 29], ["الحاقة", 29], ["المعارج", 29], ["نوح", 29], ["الجن", 29], ["المزمل", 29], ["المدثر", 29], ["القيامة", 29], ["الإنسان", 29], ["المرسلات", 29], ["النبأ", 30], ["النازعات", 30], ["عبس", 30], ["التكوير", 30], ["الانفطار", 30], ["المطففين", 30], ["الانشقاق", 30], ["البروج", 30], ["الطارق", 30], ["الأعلى", 30], ["الغاشية", 30], ["الفجر", 30], ["البلد", 30], ["الشمس", 30], ["الليل", 30], ["الضحى", 30], ["الشرح", 30], ["التين", 30], ["العلق", 30], ["القدر", 30], ["البينة", 30], ["الزلزلة", 30], ["العاديات", 30], ["القارعة", 30], ["التكاثر", 30], ["العصر", 30], ["الهمزة", 30], ["الفيل", 30], ["قريش", 30], ["الماعون", 30], ["الكوثر", 30], ["الكافرون", 30], ["النصر", 30], ["المسد", 30], ["الإخلاص", 30], ["الفلق", 30], ["الناس", 30]];
+const SURAHS = QURAN.slice(77).map(x => x[0]);
+const JALIGN = { 1: 1, 26: 46, 28: 58, 29: 67, 30: 78 };
+const surJuz = i => { const a = QURAN[i][1]; if (i === 113) return [a, 30]; const nx = QURAN[i + 1][1], b = JALIGN[nx] === i + 2 ? nx - 1 : nx; return [a, Math.max(a, b)]; };
+const QJ = { j: 30 };
+const surMap = (pr, editable) => { const m = Object.fromEntries(pr.map(p => [p.unit, p.state])); const cls = { memorized: 'm', revision: 'r', current: 'c' }; const T = editable ? 'button' : 'div';
+  const inJ = j => QURAN.map((x, i) => [x[0], i + 1, surJuz(i)]).filter(x => x[2][0] <= j && x[2][1] >= j);
+  const memJ = j => inJ(j).filter(x => m[x[0]] === 'memorized').length;
+  return `<div class="legend"><span><i style="background:var(--forest)"></i>${t('Memorized', 'محفوظ')}</span><span><i style="background:var(--botanical)"></i>${t('Revision', 'مراجعة')}</span><span><i style="background:var(--paper);border:1.5px solid var(--gold)"></i>${t('Current', 'الحالي')}</span></div>
+  <h3 class="qh">${t('The 30 parts (ajzāʾ)', 'الأجزاء الثلاثين')} <span class="xs muted">${n(Object.entries(m).filter(([k, v]) => k.startsWith('juz:') && v === 'memorized').length)} / 30 ${t('memorized', 'محفوظ')}</span></h3>
+  <div class="jmap">${[...Array(30)].map((_, k) => { const j = k + 1, u = 'juz:' + j, all = inJ(j).length; return `<${T} class="sur jz ${cls[m[u]] || ''} ${QJ.j === j ? 'sel' : ''}" ${editable ? `data-act="sur" data-u="${u}" data-s="${m[u] || ''}"` : `data-act="juzsel" data-k="${j}" role="button" tabindex="0"`}>${t('Juz', 'الجزء')} ${n(j)}<small>${n(memJ(j))}/${n(all)} ${t('surahs', 'سورة')}</small></${T}>`; }).join('')}</div>
+  <div class="qsel"><label class="small" for="juzS"><b>${t('Surahs of part', 'سور الجزء')}</b></label><select class="input" id="juzS" data-chg="juzsel">${[...Array(30)].map((_, k) => `<option value="${k + 1}" ${QJ.j === k + 1 ? 'selected' : ''}>${t('Juz', 'الجزء')} ${n(k + 1)}${k === 29 ? ' · ' + t("'Amma", 'عمّ') : k === 28 ? ' · ' + t('Tabarak', 'تبارك') : ''}</option>`).join('')}</select><span class="xs muted">${n(QURAN.filter(x => m[x[0]] === 'memorized').length)} / 114 ${t('surahs memorized', 'سورة محفوظة')}</span></div>
+  <div class="smap">${inJ(QJ.j).map(([s, no]) => `<${T} class="sur ${cls[m[s]] || ''}" ${editable ? `data-act="sur" data-u="${s}" data-s="${m[s] || ''}"` : ''}>${s}<small>${no}</small></${T}>`).join('')}</div>`; };
+ACTS.juzsel = d => { QJ.j = +d.k; render(); };
+document.addEventListener('change', e => { if (e.target.dataset.chg === 'juzsel') { QJ.j = +e.target.value; render(); } });
+
 
 VIEWS['p-billing'] = { role: 'parent', title: ['Packages & payments', 'الباقات والمدفوعات'], async render() {
   const [ks, pk, pays] = await Promise.all([kids(), q(sb.from('packages').select('*').eq('active', true).order('sort')), q(sb.from('payments').select('*, child:children(name), package:packages(name_ar,name_en)').eq('parent_id', S.me.id).order('created_at', { ascending: false }))]);
@@ -430,7 +442,7 @@ VIEWS['t-student'] = { role: 'teacher', title: ['Student', 'الطالب'], nav:
   const [k, pr, ls] = await Promise.all([q(sb.from('children').select('*').eq('id', id).single()), q(sb.from('progress').select('*').eq('child_id', id)), q(sb.from('lessons').select('*').eq('child_id', id).order('starts_at', { ascending: false }).limit(12))]);
   return `<a class="btn text sm" href="#/t-students">${ic('arrow', 18, 'flip back')} ${t('All students', 'كل الطلاب')}</a><div class="dash" style="margin-top:10px">
   <section class="panel c12"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span class="avatar" style="width:56px;height:56px;font-size:22px">${esc(k.name.slice(0, 1))}</span><div class="grow"><h2 class="h3" style="font-size:24px">${esc(k.name)}</h2><span class="muted">${ageOf(k.birth_year) ? t(`${ageOf(k.birth_year)} yrs`, `${ageOf(k.birth_year)} سنة`) + ' · ' : ''}${t(...PROG[k.program])}${k.level ? ' · ' + esc(k.level) : ''}</span></div><button class="btn" data-act="assign" data-c="${k.id}">${ic('plus', 18)} ${t('Assign homework', 'كلّفي بواجب')}</button></div></section>
-  <section class="panel c12"><header><h2>${t("Juz' Amma map", 'خريطة جزء عمّ')}</h2><span class="xs muted">${t('Tap a surah to change: current → revision → memorized → none', 'اضغطي على السورة للتغيير: حالية ← مراجعة ← محفوظة ← بدون')}</span></header>${surMap(pr, true)}</section>
+  <section class="panel c12"><header><h2>${t('Memorization map (whole Quran)', 'خريطة الحفظ (القرآن كامل)')}</h2><span class="xs muted">${t('Tap a part or a surah to change: current → revision → memorized → none', 'اضغط على الجزء أو السورة للتغيير: حالي ← مراجعة ← محفوظ ← بدون')}</span></header>${surMap(pr, true)}</section>
   ${panel(t('Lessons', 'الحصص'), `<div class="rows">${ls.map(l => `<div class="rowi"><div class="grow"><b>${fD(l.starts_at)} · ${fT(l.starts_at)}</b><small>${esc(l.summary || l.topic || '')}</small></div>${lst(l.status)}</div>`).join('') || `<p class="muted small">—</p>`}</div>`, '', 'c12')}</div>`;
 } };
 ACTS.sur = async d => { const nxt = { '': 'current', current: 'revision', revision: 'memorized', memorized: '' }[d.s || '']; const c = S.params.id;
@@ -513,37 +525,38 @@ const PAL = ['#1C2B24', '#245C45', '#8A5D17', '#B4432F', '#2D6A8A'];
 const C = { l: null, strokes: [], chat: [], files: [], tool: 'pen', color: PAL[1], size: 4, tab: 'board', ch: null, drawing: null, urls: {} };
 VIEWS.class = { role: 'any', full: true, title: ['Classroom', 'الفصل'], async render() {
   const id = S.params.l; if (C.ch) { sb.removeChannel(C.ch); C.ch = null; }
-  const l = await q(sb.from('lessons').select('*, child:children(name, parent_id), teacher:teachers(meet_link, profile:profiles(full_name))').eq('id', id).single());
+  const l = await q(sb.from('lessons').select('*, child:children(name, parent_id, meet_link), teacher:teachers(meet_link, profile:profiles(full_name))').eq('id', id).single());
   C.l = l; C.isT = l.teacher_id === S.me.id || S.me.role === 'admin';
   const [strokes, chat, files] = await Promise.all([q(sb.from('board_strokes').select('*').eq('lesson_id', id).order('id')), q(sb.from('chat_messages').select('*').eq('lesson_id', id).order('id').limit(200)), q(sb.from('lesson_files').select('*').eq('lesson_id', id).order('created_at'))]);
   C.strokes = strokes; C.chat = chat; C.files = files;
   V.role = l.teacher_id === S.me.id ? 'T' : l.child?.parent_id === S.me.id ? 'S' : 'A';
   if (V.lid !== id) { callStop(); V.joined = false; V.lid = id; }
   if (!V.joined && V.role !== 'A') return prejoinHTML();
+  if (!C.isT && (l.plan || {}).game && !C.gp) C.tab = 'game';
   if (l.teacher_id === S.me.id && l.status === 'scheduled') sb.from('lessons').update({ status: 'live' }).eq('id', id).then(() => {});
   return classHTML();
-}, after() { if (!V.joined && V.role !== 'A') return pjStart(); subscribe(); initBoard(); scrollChat(); callStart(); } };
+}, after() { if (!V.joined && V.role !== 'A') return pjStart(); subscribe(); initBoard(); scrollChat(); callStart(); postPaint(); } };
 const plan = () => C.l.plan || {};
 const page = () => plan().page || 0;
 function classHTML() {
   const l = C.l, p = plan(), canDraw = C.isT || p.pen, pages = Math.max(1, (p.pages || 1));
   const bgF = C.files.find(f => f.id === (p.bg || {})[page()]);
   const tools = [['pen', 'pen', t('Pen', 'قلم')], ['hl', 'hl', t('Highlighter', 'تظليل')], ['line', 'line', t('Line', 'خط')], ['eraser', 'eraser', t('Eraser', 'ممحاة')]];
-  const meet = l.teacher?.meet_link;
+  const meet = l.child?.meet_link || l.teacher?.meet_link;
   return `<div class="cls" id="cls"><header class="cls-top"><span class="live">${t('LIVE', 'مباشر')}</span><div class="grow" style="min-width:0"><b>${esc(l.topic || t('Lesson', 'الحصة'))}</b><small>${esc(l.teacher?.profile?.full_name || '')} · ${esc(l.child?.name || '')}</small></div>
    <div class="lang" role="group" aria-label="Language"><button data-lang="en" aria-pressed="${L === 'en'}">EN</button><button data-lang="ar" aria-pressed="${L === 'ar'}">ع</button></div></header>
-  <div class="cls-body"><section class="cls-stage"><div class="cls-tabs st-tabs" role="tablist">${[['board', 'board', t('Whiteboard', 'السبورة')], ['files', 'file', t('Files', 'الملفات')]].map(([k, i, x]) => `<button role="tab" data-act="ctab" data-k="${k}" aria-selected="${C.tab === k}">${ic(i, 16)} ${x}</button>`).join('')}</div>
-   <div class="stage-in">${C.tab === 'board' ? `<div class="wb"><div class="wb-bar" role="toolbar">${canDraw ? `${tools.map(([k, i, x]) => `<button class="tb" data-act="tool" data-k="${k}" aria-pressed="${C.tool === k}" title="${x}" aria-label="${x}">${ic(i, 18)}</button>`).join('')}<span class="sep"></span>${PAL.map(c => `<button class="sw-c" data-act="color" data-k="${c}" aria-pressed="${C.color === c}" style="--c:${c}" aria-label="${c}"></button>`).join('')}<span class="sep"></span>${[2, 4, 8].map(s => `<button class="tb sz" data-act="size" data-k="${s}" aria-pressed="${C.size === s}" aria-label="${s}"><i style="width:${s + 3}px;height:${s + 3}px"></i></button>`).join('')}<span class="sep"></span><button class="tb" data-act="undo" aria-label="${t('Undo', 'تراجع')}" title="${t('Undo', 'تراجع')}">${ic('undo', 18)}</button>${C.isT ? `<button class="tb" data-act="wclear" aria-label="${t('Clear page', 'مسح الصفحة')}" title="${t('Clear page', 'مسح الصفحة')}">${ic('trash', 18)}</button>` : ''}` : `<span class="pen-lock">${ic('lock', 16)} ${t('Only the teacher can write now', 'المعلم بس اللي يقدر يكتب دلوقتي')}</span>`}
+  <div class="cls-body"><section class="cls-stage"><div class="cls-tabs st-tabs" role="tablist">${[['board', 'board', t('Whiteboard', 'السبورة')], ['files', 'file', t('Files', 'الملفات')], ...(C.isT || p.game ? [['game', 'play', t('Games', 'ألعاب')]] : [])].map(([k, i, x]) => `<button role="tab" data-act="ctab" data-k="${k}" aria-selected="${C.tab === k}">${ic(i, 16)} ${x}</button>`).join('')}</div>
+   <div class="stage-in">${C.tab === 'game' && (C.isT || p.game) ? gameHTML() : C.tab === 'board' ? `<div class="wb"><div class="wb-bar" role="toolbar">${canDraw ? `${tools.map(([k, i, x]) => `<button class="tb" data-act="tool" data-k="${k}" aria-pressed="${C.tool === k}" title="${x}" aria-label="${x}">${ic(i, 18)}</button>`).join('')}<span class="sep"></span>${PAL.map(c => `<button class="sw-c" data-act="color" data-k="${c}" aria-pressed="${C.color === c}" style="--c:${c}" aria-label="${c}"></button>`).join('')}<span class="sep"></span>${[2, 4, 8].map(s => `<button class="tb sz" data-act="size" data-k="${s}" aria-pressed="${C.size === s}" aria-label="${s}"><i style="width:${s + 3}px;height:${s + 3}px"></i></button>`).join('')}<span class="sep"></span><button class="tb" data-act="undo" aria-label="${t('Undo', 'تراجع')}" title="${t('Undo', 'تراجع')}">${ic('undo', 18)}</button>${C.isT ? `<button class="tb" data-act="wclear" aria-label="${t('Clear page', 'مسح الصفحة')}" title="${t('Clear page', 'مسح الصفحة')}">${ic('trash', 18)}</button>` : ''}` : `<span class="pen-lock">${ic('lock', 16)} ${t('Only the teacher can write now', 'المعلم بس اللي يقدر يكتب دلوقتي')}</span>`}
      <div class="grow"></div>${C.isT ? `<div class="seg mini">${[['lines', t('Lines', 'سطور')], ['grid', t('Grid', 'مربعات')], ['blank', t('Blank', 'فارغة')]].map(([k, x]) => `<button data-act="wbg" data-k="${k}" aria-selected="${(p.grid || 'lines') === k}">${x}</button>`).join('')}</div>` : ''}
      <div class="pager">${C.isT ? `<button class="tb" data-act="pg" data-k="-1" aria-label="${t('Previous page', 'السابقة')}">${ic('chev', 18, 'flip back')}</button>` : ''}<span class="num small">${page() + 1} / ${pages}</span>${C.isT ? `<button class="tb" data-act="pg" data-k="1" aria-label="${t('Next page', 'التالية')}">${ic('chev', 18, 'flip')}</button>` : ''}</div></div>
-    <div class="wb-stage bg-${p.grid || 'lines'}"><div class="ccbar" id="ccBar" hidden></div>${bgF ? (bgF.kind === 'img' && C.urls[bgF.id] ? `<img class="wb-img" alt="${esc(bgF.name)}" src="${C.urls[bgF.id]}">` : `<div class="wb-img pdf-page"><b>${esc(bgF.name)}</b><span class="xs muted">${t('Open the PDF from the Files tab.', 'افتح الـ PDF من تبويب الملفات.')}</span></div>`) : ''}<canvas id="wbC" class="${canDraw ? 'on' : ''}"></canvas>
+    <div class="wb-stage bg-${p.grid || 'lines'}"><div class="ccbar" id="ccBar" hidden></div>${bgF ? bgHTML(bgF) : ''}<canvas id="wbC" class="${canDraw ? 'on' : ''}"></canvas>
      ${C.isT ? `<div class="pen-chip">${ic('pen', 14)} ${p.pen ? t('Student can write', 'الطالب يقدر يكتب') : t('Only you can write', 'أنت فقط تكتب')}</div>` : p.pen ? `<div class="pen-chip on">${ic('pen', 14)} ${t('Your teacher let you write!', 'المعلم سمحلك تكتب!')}</div>` : ''}</div></div>`
     : `<div class="cls-pane"><header><h2>${t('Lesson files', 'ملفات الحصة')}</h2>${C.isT ? `<label class="btn sm">${ic('upload', 16)} ${t('Upload', 'رفع')}<input type="file" id="cfu" multiple accept="image/*,.pdf" class="sr"></label>` : ''}</header>
-      ${C.files.filter(f => C.isT || f.shared).map(f => `<div class="att" style="margin-top:8px"><div class="ft">${f.kind === 'img' ? ic('img', 18) : 'PDF'}</div><div class="grow"><b style="font-size:14.5px">${esc(f.name)}</b>${f.shared ? `<div class="xs muted">${t('Shared with student', 'متاح للطالب')}</div>` : ''}</div><button class="btn ghost sm" data-act="fopen" data-id="${f.id}">${t('Open', 'فتح')}</button>${C.isT ? `<button class="btn ghost sm" data-act="fboard" data-id="${f.id}">${t('On board', 'على السبورة')}</button>${f.shared ? '' : `<button class="btn text sm" data-act="fshare" data-id="${f.id}">${t('Share', 'مشاركة')}</button>`}` : ''}</div>`).join('') || emptyBox('file', t('No files', 'لا توجد ملفات'), '')}</div>`}</div></section>
+      ${C.files.filter(f => C.isT || f.shared).map(f => `<div class="att" style="margin-top:8px"><div class="ft th">${f.kind === 'img' && C.urls[f.id] ? `<img alt="" src="${C.urls[f.id]}">` : f.kind === 'pdf' ? `<img alt="" data-pth="${f.id}" hidden><span>PDF</span>` : ic('img', 18)}</div><div class="grow"><b style="font-size:14.5px">${esc(f.name)}</b>${f.shared ? `<div class="xs muted">${t('Shared with student', 'متاح للطالب')}</div>` : ''}</div><button class="btn ghost sm" data-act="fopen" data-id="${f.id}">${t('Open', 'فتح')}</button>${C.isT ? `<button class="btn ghost sm" data-act="fboard" data-id="${f.id}">${t('On board', 'على السبورة')}</button>${f.shared ? '' : `<button class="btn text sm" data-act="fshare" data-id="${f.id}">${t('Share', 'مشاركة')}</button>`}<button class="iconbtn sm" data-act="fdel" data-id="${f.id}" aria-label="${t('Delete file', 'حذف الملف')}" title="${t('Delete file', 'حذف الملف')}">${ic('trash', 16)}</button>` : ''}</div>`).join('') || emptyBox('file', t('No files', 'لا توجد ملفات'), '')}</div>`}</div></section>
    ${vidsHTML()}
    <aside class="cls-side"><div class="cls-tabs"><span style="padding:8px;font-weight:600">${ic('msg', 16)} ${t('Chat', 'الدردشة')}</span></div><div class="cls-sb">
     ${C.isT ? `<div class="ctl-list"><label class="tg"><input type="checkbox" data-act="pen" ${p.pen ? 'checked' : ''}><span class="sw"></span><span>${t('Let the student write on the board', 'اسمح للطالب يكتب على السبورة')}</span></label></div>` : ''}
-    ${ccPanel()}
+    ${C.isT && V.role === 'T' ? stkPanel() : ''}${ccPanel()}
     <div class="chat" id="chatL">${C.chat.map(chatRow).join('')}</div>
     <div class="quick">${(C.isT ? [t('Well done!', 'أحسنت!'), t('Repeat once more', 'كرر مرة كمان'), t('Listen carefully', 'اسمع كويس')] : [t('Ready', 'جاهز'), t('Can you repeat?', 'ممكن تعيد؟'), t('I can’t hear', 'مش سامع')]).map(x => `<button data-act="qm" data-k="${esc(x)}">${x}</button>`).join('')}</div>
     <form id="chatF" class="chat-in"><input class="input" id="chatT" maxlength="1000" placeholder="${t('Write a message…', 'اكتب رسالة…')}" autocomplete="off"><button class="iconbtn" type="submit" aria-label="${t('Send', 'إرسال')}">${ic('send', 18, 'flip')}</button></form></div></aside></div>
@@ -554,8 +567,8 @@ function classHTML() {
 }
 const chatRow = m => `<div class="cmsg ${m.author === S.me.id ? 'me' : ''}"><small>${m.author === C.l.teacher_id ? esc(C.l.teacher?.profile?.full_name || t('Teacher', 'المعلم')) : esc(C.l.child?.name || '')}</small><span>${esc(m.body)}</span></div>`;
 const scrollChat = () => { const c = $('#chatL'); if (c) c.scrollTop = c.scrollHeight; };
-async function loadBgUrls() { for (const f of C.files) if (f.kind === 'img' && !C.urls[f.id]) C.urls[f.id] = await signed('lesson-files', f.path); }
-function rerender() { const y = $('#chatT')?.value, old = $('.cls-vids'), cc = $('#ccBar')?.innerHTML; $('#app').innerHTML = classHTML(); if (old) $('.cls-vids').replaceWith(old); updTiles(); initBoard(); scrollChat(); if (y) $('#chatT').value = y; if (cc) { const b = $('#ccBar'); b.innerHTML = cc; b.hidden = false; } }
+async function loadBgUrls() { for (const f of C.files) if (!C.urls[f.id]) C.urls[f.id] = await signed('lesson-files', f.path); }
+function rerender() { const y = $('#chatT')?.value, old = $('.cls-vids'), cc = $('#ccBar')?.innerHTML; $('#app').innerHTML = classHTML(); if (old) $('.cls-vids').replaceWith(old); updTiles(); initBoard(); scrollChat(); if (y) $('#chatT').value = y; if (cc) { const b = $('#ccBar'); b.innerHTML = cc; b.hidden = false; } postPaint(); }
 function subscribe() {
   const id = C.l.id, f = `lesson_id=eq.${id}`;
   loadBgUrls().then(() => { if ((plan().bg || {})[page()]) rerender(); });
@@ -564,7 +577,9 @@ function subscribe() {
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'board_strokes' }, ({ old }) => { C.strokes = C.strokes.filter(x => x.id !== old.id); drawAll(); })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: f }, ({ new: m }) => { if (!C.chat.some(x => x.id === m.id)) { C.chat.push(m); const c = $('#chatL'); if (c) { c.insertAdjacentHTML('beforeend', chatRow(m)); scrollChat(); } } })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'lesson_files', filter: f }, async () => { C.files = await q(sb.from('lesson_files').select('*').eq('lesson_id', id).order('created_at')); await loadBgUrls(); rerender(); })
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'lessons', filter: `id=eq.${id}` }, ({ new: n2 }) => { const ended = ['done', 'absent'].includes(n2.status); C.l = { ...C.l, ...n2 }; ccSync(); if (ended && !C.isT) { toast(t('The lesson has ended. The summary appears in Lessons.', 'الحصة خلصت. الملخص هيظهر في صفحة الحصص.')); go('p-lessons'); } else rerender(); })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'lessons', filter: `id=eq.${id}` }, async ({ new: n2 }) => { const ended = ['done', 'absent'].includes(n2.status), o = plan(), np = n2.plan || {}; C.l = { ...C.l, ...n2 };
+      if (!C.isT) { if (np.game && np.game.id !== o.game?.id) C.tab = 'game'; if (!np.game && C.tab === 'game') C.tab = 'board'; }
+      if ((np.fv || 0) !== (o.fv || 0)) { C.files = await q(sb.from('lesson_files').select('*').eq('lesson_id', id).order('created_at')); await loadBgUrls(); } ccSync(); if (ended && !C.isT) { toast(t('The lesson has ended. The summary appears in Lessons.', 'الحصة خلصت. الملخص هيظهر في صفحة الحصص.')); go('p-lessons'); } else rerender(); })
     .subscribe();
 }
 let ctx = null, cW = 0, cH = 0;
@@ -586,7 +601,7 @@ function drawAll() { if (!ctx) return; ctx.clearRect(0, 0, cW, cH); C.strokes.fi
 addEventListener('resize', () => { if (S.route === 'class') initBoard(); });
 const setPlan = async patch => { const p = { ...plan(), ...patch }; C.l.plan = p; rerender(); await q(sb.from('lessons').update({ plan: p }).eq('id', C.l.id)); };
 Object.assign(ACTS, {
-  meet: () => { const w = Math.min(560, screen.availWidth / 2.5); window.open(C.l.teacher.meet_link, 'napta-meet', `width=${w},height=${Math.round(w * .75)},left=${screen.availWidth - w},top=60`); },
+  meet: () => { const w = Math.min(560, screen.availWidth / 2.5); window.open(C.l.child?.meet_link || C.l.teacher.meet_link, 'napta-meet', `width=${w},height=${Math.round(w * .75)},left=${screen.availWidth - w},top=60`); },
   ctab: d => { C.tab = d.k; rerender(); }, tool: d => { C.tool = d.k; rerender(); }, color: d => { C.color = d.k; if (C.tool === 'eraser') C.tool = 'pen'; rerender(); }, size: d => { C.size = +d.k; rerender(); },
   undo: async () => { const mine = C.strokes.filter(s => s.page === page() && s.author === S.me.id && s.id > 0).pop(); if (!mine) return; C.strokes = C.strokes.filter(s => s !== mine); drawAll(); await q(sb.from('board_strokes').delete().eq('id', mine.id)); },
   wclear: async () => { if (!confirm(t('Clear this page for everyone?', 'مسح الصفحة عند الجميع؟'))) return; const pg = page(); C.strokes = C.strokes.filter(s => s.page !== pg); drawAll(); await q(sb.from('board_strokes').delete().eq('lesson_id', C.l.id).eq('page', pg)); },
@@ -594,7 +609,7 @@ Object.assign(ACTS, {
   pg: d => { const pages = plan().pages || 1, nx = page() + +d.k; if (nx < 0) return; setPlan({ page: nx, pages: Math.max(pages, nx + 1) }); },
   pen: (d, el) => setPlan({ pen: !plan().pen }),
   fopen: async d => { const f = C.files.find(x => x.id === d.id); window.open(await signed('lesson-files', f.path), '_blank', 'noopener'); },
-  fboard: d => { C.tab = 'board'; setPlan({ bg: { ...(plan().bg || {}), [page()]: d.id } }); },
+  fboard: d => { C.tab = 'board'; setPlan({ bg: { ...(plan().bg || {}), [page()]: d.id }, bgz: { ...(plan().bgz || {}), [page()]: 1 }, bgo: { ...(plan().bgo || {}), [page()]: [0, 0] }, bgp: { ...(plan().bgp || {}), [page()]: 1 } }); },
   fshare: async d => { await q(sb.from('lesson_files').update({ shared: true }).eq('id', d.id)); },
   qm: d => sendChat(d.k), cside: () => $('#cls')?.classList.toggle('side-open'),
   cend: () => ACTS['close-lesson']({ id: C.l.id }),
@@ -698,6 +713,7 @@ async function onSig(m) {
   else if (m.t === 'ice') { if (m.oid && m.oid !== V.oid) return; if (V.pc?.remoteDescription) await V.pc.addIceCandidate(m.c).catch(() => {}); else V.ice.push(m.c); }
   else if (m.t === 'smic' && V.role === 'S') { await setMic(m.on); toast(m.on ? t('The teacher turned your mic on', 'المعلم فتح المايك بتاعك') : t('The teacher muted your mic', 'المعلم قفل المايك بتاعك')); }
   else if (m.t === 'cc') showCC(m);
+  else if (m.t === 'stk') showSticker(m.k);
   else if (m.t === 'ccerr' && V.role === 'T') toast(t('The student’s browser does not support live captions. Ask them to use Chrome or Edge.', 'متصفح الطالب مش بيدعم الترجمة. خليه يستخدم Chrome أو Edge.'), 1);
 }
 async function setMic(on) { if (on && !live('audio')) { if (!await getTrack('audio')) return; } V.mic = on; await applyTracks(); V.ch?.track(meta()); ccSync(); if (S.route === 'class') rerender(); }
@@ -753,8 +769,126 @@ Object.assign(ACTS, {
 });
 window.NAPTA_DEBUG = () => ({ sig: V.pc?.signalingState, ice: V.pc?.iceConnectionState, conn: V.conn, peer: !!V.peer, oid: V.oid });
 
+/* ===== board files: PDF render (pdf.js, lazy), zoom/pan, remove/delete, thumbnails ===== */
+let PDFJS = null; C.pdf = {}; C.pimg = {};
+async function pdfLib() { if (!PDFJS) { const b = new URL('vendor/pdfjs/', location.href).href; PDFJS = await import(b + 'pdf.min.mjs'); PDFJS.GlobalWorkerOptions.workerSrc = b + 'pdf.worker.min.mjs'; } return PDFJS; }
+async function pdfDoc(f) { if (!C.pdf[f.id]) { const lib = await pdfLib(); if (!C.urls[f.id]) C.urls[f.id] = await signed('lesson-files', f.path); C.pdf[f.id] = lib.getDocument({ url: C.urls[f.id] }).promise; } return C.pdf[f.id]; }
+async function pdfPage(f, p, w) {
+  const key = `${f.id}:${p}:${w}`; if (C.pimg[key]) return C.pimg[key];
+  const doc = await pdfDoc(f), pg = await doc.getPage(Math.min(Math.max(1, p), doc.numPages)), v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: w / v1.width });
+  const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  await pg.render({ canvasContext: g, viewport: vp }).promise; return (C.pimg[key] = cv.toDataURL('image/jpeg', .86));
+}
+const bgv = k => (plan()[k] || {})[page()];
+function bgHTML(f) {
+  const z = bgv('bgz') || 1, o = bgv('bgo') || [0, 0], pp = bgv('bgp') || 1, tf = `style="transform:translate(${o[0]}%,${o[1]}%) scale(${z})"`;
+  const img = f.kind === 'img' ? (C.urls[f.id] ? `<img class="wb-img" alt="${esc(f.name)}" src="${C.urls[f.id]}" ${tf}>` : '') : `<img class="wb-img" alt="${esc(f.name)}" data-pbg="${f.id}" data-pp="${pp}" ${tf} hidden><div class="wb-load">${t('Loading the file…', 'جاري تحميل الملف…')}</div>`;
+  if (!C.isT) return img;
+  const pan = z > 1 ? [['0,8', '↓', t('Move down', 'لتحت')], ['0,-8', '↑', t('Move up', 'لفوق')], ['8,0', '→', t('Move right', 'يمين')], ['-8,0', '←', t('Move left', 'شمال')]].map(([k, i, x]) => `<button class="tb" data-act="bgpan" data-k="${k}" aria-label="${x}" title="${x}"><b>${i}</b></button>`).join('') : '';
+  return img + `<div class="bg-ctl" role="toolbar" aria-label="${t('File on board', 'الملف على السبورة')}"><button class="tb" data-act="bgzoom" data-k="-1" aria-label="${t('Zoom out', 'تصغير')}" title="${t('Zoom out', 'تصغير')}"><b>−</b></button><span class="num xs">${Math.round(z * 100)}%</span><button class="tb" data-act="bgzoom" data-k="1" aria-label="${t('Zoom in', 'تكبير')}" title="${t('Zoom in', 'تكبير')}"><b>+</b></button><button class="tb" data-act="bgzoom" data-k="0" title="${t('Fit', 'الحجم الأصلي')}" aria-label="${t('Fit', 'الحجم الأصلي')}">${ic('img', 16)}</button>${pan}
+   ${f.kind === 'pdf' ? `<span class="sep"></span><button class="tb" data-act="bgpp" data-k="-1" aria-label="${t('Previous page of file', 'صفحة الملف السابقة')}">${ic('chev', 16, 'flip back')}</button><span class="num xs" data-pn="${f.id}">${pp}</span><button class="tb" data-act="bgpp" data-k="1" aria-label="${t('Next page of file', 'صفحة الملف التالية')}">${ic('chev', 16, 'flip')}</button>` : ''}
+   <span class="sep"></span><button class="tb" data-act="bgoff" title="${t('Remove from board', 'شيله من السبورة')}" aria-label="${t('Remove from board', 'شيله من السبورة')}"><b>×</b></button><button class="tb dz" data-act="fdel" data-id="${f.id}" title="${t('Delete file', 'حذف الملف')}" aria-label="${t('Delete file', 'حذف الملف')}">${ic('trash', 16)}</button></div>`;
+}
+async function fillPdf() {
+  for (const el of $$('[data-pbg]')) { const f = C.files.find(x => x.id === el.dataset.pbg); if (!f) continue;
+    try { const w = Math.min(1600, Math.round((el.parentElement.clientWidth || 900) * (devicePixelRatio || 1))); el.src = await pdfPage(f, +el.dataset.pp, w); el.hidden = false; el.nextElementSibling?.classList.contains('wb-load') && el.nextElementSibling.remove();
+      const doc = await pdfDoc(f), pn = $(`[data-pn="${f.id}"]`); if (pn) pn.textContent = `${el.dataset.pp} / ${doc.numPages}`; } catch (e) { console.error(e); const ld = el.nextElementSibling; if (ld) ld.textContent = t('Could not show this file. Open it from the Files tab.', 'مقدرناش نعرض الملف. افتحه من تبويب الملفات.'); } }
+  for (const el of $$('[data-pth]')) { const f = C.files.find(x => x.id === el.dataset.pth); if (!f) continue; try { el.src = await pdfPage(f, 1, 160); el.hidden = false; el.nextElementSibling?.remove(); } catch (e) {} }
+}
+function postPaint() { gamePaint(); fillPdf(); }
+const bgSet = (k, v) => setPlan({ [k]: { ...(plan()[k] || {}), [page()]: v } });
+Object.assign(ACTS, {
+  bgzoom: d => { const z = bgv('bgz') || 1, nz = d.k === '0' ? 1 : Math.min(4, Math.max(.4, +(z * (d.k === '1' ? 1.25 : .8)).toFixed(2))); setPlan({ bgz: { ...(plan().bgz || {}), [page()]: nz }, ...(nz <= 1 ? { bgo: { ...(plan().bgo || {}), [page()]: [0, 0] } } : {}) }); },
+  bgpan: d => { const [dx, dy] = d.k.split(',').map(Number), o = bgv('bgo') || [0, 0]; const lim = 50 * ((bgv('bgz') || 1) - 1) / (bgv('bgz') || 1) + 10; bgSet('bgo', [Math.max(-lim, Math.min(lim, o[0] + dx)), Math.max(-lim, Math.min(lim, o[1] + dy))]); },
+  bgpp: async d => { const f = C.files.find(x => x.id === bgv('bg')); if (!f) return; const doc = await pdfDoc(f); const np = Math.min(doc.numPages, Math.max(1, (bgv('bgp') || 1) + +d.k)); bgSet('bgp', np); },
+  bgoff: () => bgSet('bg', null),
+  fdel: async d => { const f = C.files.find(x => x.id === d.id); if (!f || !confirm(t(`Delete “${f.name}” from this lesson for everyone?`, `حذف «${f.name}» من الحصة عند الجميع؟`))) return;
+    await q(sb.from('lesson_files').delete().eq('id', f.id)); sb.storage.from('lesson-files').remove([f.path]).then(() => {});
+    C.files = C.files.filter(x => x.id !== f.id); const bg = { ...(plan().bg || {}) }; Object.keys(bg).forEach(k => { if (bg[k] === f.id) bg[k] = null; });
+    await setPlan({ bg, fv: Date.now() }); toast(t('File deleted', 'تم حذف الملف')); }
+});
+
+/* ===== sounds (WebAudio, no files) ===== */
+let AC = null;
+const ac = () => { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} return AC; };
+function tone(f, at, d, type = 'sine', v = .16, f2) { const a = ac(); if (!a) return; const t0 = a.currentTime + at, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d); g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + d + .05); }
+const SFX = {
+  hop: () => { tone(380, 0, .16, 'triangle', .2, 760); tone(990, .13, .14, 'sine', .12, 1480); },
+  back: () => { tone(640, 0, .28, 'triangle', .16, 280); },
+  grow: () => { [392, 523, 659].forEach((f, i) => tone(f, i * .07, .22, 'sine', .14)); },
+  drop: () => { tone(1568, 0, .12, 'sine', .12, 2093); tone(784, .08, .25, 'triangle', .14, 392); },
+  win: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .13, .38, 'triangle', .2)); [1319, 1568, 2093, 2637].forEach((f, i) => tone(f, .6 + i * .09, .45, 'sine', .1)); [784, 1047].forEach(f => tone(f, 1.05, .7, 'triangle', .12)); },
+  star: () => { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, i * .07, .32, 'sine', .14)); },
+  heart: () => { tone(523, 0, .2, 'sine', .16); tone(784, .16, .35, 'sine', .16); },
+  medal: () => { [659, 784, 988, 1319].forEach((f, i) => tone(f, i * .09, .3, 'triangle', .15)); },
+};
+
+/* ===== encouragement stickers (teacher → student, live) ===== */
+const STK = {
+  star: ['<path d="M32 4l8.5 17.3 19.1 2.8-13.8 13.4 3.3 19L32 47.6 14.9 56.5l3.3-19L4.4 24.1l19.1-2.8z" fill="#E9B96E" stroke="#8A5D17" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 26l3-1" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>', ['Excellent!', 'ممتاز!'], 'star'],
+  heart: ['<path d="M32 56S6 40 6 22a13 13 0 0 1 26-5 13 13 0 0 1 26 5c0 18-26 34-26 34z" fill="#D9604A" stroke="#8A2F1F" stroke-width="2.5" stroke-linejoin="round"/><path d="M15 20a6 6 0 0 1 6-5" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".7"/>', ['Bravo!', 'برافو عليك!'], 'heart'],
+  sprout: ['<path d="M32 58V30" stroke="#245C45" stroke-width="4" stroke-linecap="round"/><path d="M32 36C32 21 22 13 7 13c0 15 10 23 25 23z" fill="#7EAA83" stroke="#245C45" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 30c0-13 9-21 23-21 0 13-9 21-23 21z" fill="#245C45"/><path d="M16 58h32" stroke="#8A5D17" stroke-width="4" stroke-linecap="round"/>', ['You’re growing!', 'نبتة بتكبر!'], 'star'],
+  medal: ['<path d="M18 3h11l7 19H25zM46 3H35l-7 19h11z" fill="#245C45"/><circle cx="32" cy="40" r="19" fill="#E9B96E" stroke="#8A5D17" stroke-width="2.5"/><circle cx="32" cy="40" r="13" fill="none" stroke="#8A5D17" stroke-width="1.5" opacity=".5"/><path d="M32 31l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L32 45.5l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z" fill="#F6F1E6"/>', ['Gold medal!', 'الميدالية الذهبية!'], 'medal'],
+  trophy: ['<path d="M18 7h28v15a14 14 0 0 1-28 0z" fill="#E9B96E" stroke="#8A5D17" stroke-width="2.5" stroke-linejoin="round"/><path d="M18 11H8c0 10 5 15 11 16M46 11h10c0 10-5 15-11 16" fill="none" stroke="#8A5D17" stroke-width="2.5"/><path d="M28 35h8v10h-8z" fill="#8A5D17"/><path d="M19 58h26v-6a5 5 0 0 0-5-5H24a5 5 0 0 0-5 5z" fill="#245C45"/>', ['Amazing work!', 'إنجاز رائع!'], 'medal'],
+  moon: ['<path d="M38 6a26 26 0 1 0 20 40A21 21 0 1 1 38 6z" fill="#E9B96E" stroke="#8A5D17" stroke-width="2.5" stroke-linejoin="round"/><path d="M47 16l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#F6F1E6" stroke="#8A5D17" stroke-width="1.4" stroke-linejoin="round"/>', ['MashaAllah!', 'ما شاء الله!'], 'star'],
+};
+const stkSvg = (k, s = 64) => `<svg viewBox="0 0 64 64" width="${s}" height="${s}" aria-hidden="true">${STK[k][0]}</svg>`;
+const stkPanel = () => `<div class="ctl-list stk-box"><b class="small">${ic('star', 16)} ${t('Encourage the student', 'شجّع الطالب')}</b><div class="stk-g">${Object.keys(STK).map(k => `<button data-act="stk" data-k="${k}" title="${t(...STK[k][1])}" aria-label="${t(...STK[k][1])}">${stkSvg(k, 34)}</button>`).join('')}</div></div>`;
+function showSticker(k, mine) {
+  if (!STK[k]) return; SFX[STK[k][2]]?.(); const host = $('#cls') || document.body;
+  const el = document.createElement('div'); el.className = 'stk-pop' + (mine ? ' mine' : ''); el.setAttribute('role', 'status');
+  el.innerHTML = `<div class="stk-burst">${[...Array(10)].map((_, i) => `<i style="--a:${i * 36}deg;--c:${['#E9B96E', '#7EAA83', '#245C45', '#D9604A', '#F6F1E6'][i % 5]}"></i>`).join('')}</div>${stkSvg(k, 150)}<b>${t(...STK[k][1])}</b>`;
+  host.appendChild(el); setTimeout(() => el.remove(), 2600);
+}
+ACTS.stk = d => { if (!V.ch) return toast(t('Join the call first.', 'ادخل الحصة الأول.'), 1); sig({ t: 'stk', k: d.k }); showSticker(d.k, true); };
+
+/* ===== kids' games (synced through lessons.plan.game) ===== */
+const GAMES = {
+  rabbit: [['Rabbit & carrot', 'الأرنب والجزرة'], ['Each right answer moves the rabbit one hop closer to the carrot.', 'كل إجابة صح الأرنب ينط خطوة ناحية الجزرة.']],
+  plant: [['Grow the plant', 'النبتة بتكبر'], ['Each right answer waters the plant until it blooms.', 'كل إجابة صح النبتة تكبر لحد ما تطلع وردة.']],
+  jar: [['Star jar', 'برطمان النجوم'], ['Each right answer drops a star in the jar until it is full.', 'كل إجابة صح نجمة تنزل في البرطمان لحد ما يتملي.']],
+};
+const RABBIT = '<svg viewBox="0 0 96 90" width="96" height="90" aria-hidden="true"><ellipse cx="36" cy="22" rx="5.5" ry="17" transform="rotate(-14 36 22)" fill="#F6F1E6" stroke="#1C2B24" stroke-width="2.2"/><ellipse cx="36" cy="23" rx="2.4" ry="11" transform="rotate(-14 36 23)" fill="#EFB8A8"/><ellipse cx="47" cy="22" rx="5.5" ry="17" transform="rotate(12 47 22)" fill="#F6F1E6" stroke="#1C2B24" stroke-width="2.2"/><ellipse cx="47" cy="23" rx="2.4" ry="11" transform="rotate(12 47 23)" fill="#EFB8A8"/><ellipse cx="58" cy="62" rx="24" ry="18" fill="#F6F1E6" stroke="#1C2B24" stroke-width="2.2"/><circle cx="82" cy="58" r="7" fill="#fff" stroke="#1C2B24" stroke-width="2.2"/><circle cx="36" cy="48" r="16" fill="#F6F1E6" stroke="#1C2B24" stroke-width="2.2"/><circle cx="30" cy="45" r="2.6" fill="#1C2B24"/><circle cx="29" cy="44" r=".9" fill="#fff"/><ellipse cx="22" cy="51" rx="3" ry="2.3" fill="#D9604A"/><circle cx="33" cy="53" r="3.2" fill="#EFB8A8" opacity=".7"/><ellipse cx="44" cy="78" rx="9" ry="4.5" fill="#F6F1E6" stroke="#1C2B24" stroke-width="2.2"/><ellipse cx="66" cy="79" rx="9" ry="4.5" fill="#F6F1E6" stroke="#1C2B24" stroke-width="2.2"/></svg>';
+const CARROT = '<svg viewBox="0 0 70 96" width="70" height="96" aria-hidden="true"><path d="M35 30c-3-12-11-18-19-19 2 9 9 16 19 19zM35 30c3-12 11-18 19-19-2 9-9 16-19 19zM35 31V7" stroke="#245C45" stroke-width="2.5" fill="#7EAA83" stroke-linejoin="round" stroke-linecap="round"/><path d="M21 31h28l-14 60z" fill="#E58A3A" stroke="#8A4A17" stroke-width="2.4" stroke-linejoin="round"/><path d="M27 42h7M29 54h6M31 66h5" stroke="#8A4A17" stroke-width="2" stroke-linecap="round"/></svg>';
+const STAR = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4l8.5 17.3 19.1 2.8-13.8 13.4 3.3 19L32 47.6 14.9 56.5l3.3-19L4.4 24.1l19.1-2.8z" stroke-linejoin="round"/></svg>';
+const plantSvg = x => { const lv = [[.18, 168, -1], [.34, 142, 1], [.5, 116, -1], [.66, 92, 1], [.82, 70, -1]];
+  return `<svg viewBox="0 0 220 260" class="g-plant-svg" aria-hidden="true"><circle cx="186" cy="40" r="22" fill="#E9B96E" opacity="${x >= 1 ? 1 : .25}"/><path d="M110 200V${200 - 150 * Math.min(1, x)}" stroke="#245C45" stroke-width="7" stroke-linecap="round" class="g-stem"/>
+  ${lv.map(([th, y, sd]) => x >= th ? `<path class="g-leaf" style="transform-origin:110px ${y}px" d="M110 ${y}c${sd * 10}-18 ${sd * 28}-24 ${sd * 46}-22c${-sd * 4} 18 ${-sd * 22} 26 ${-sd * 46} 22z" fill="${sd < 0 ? '#7EAA83' : '#245C45'}"/>` : '').join('')}
+  ${x >= 1 ? `<g class="g-flower" style="transform-origin:110px 48px">${[0, 60, 120, 180, 240, 300].map(a => `<ellipse cx="110" cy="30" rx="11" ry="18" fill="#E9B96E" stroke="#8A5D17" stroke-width="1.6" transform="rotate(${a} 110 48)"/>`).join('')}<circle cx="110" cy="48" r="11" fill="#245C45"/></g>` : x > 0 ? '' : `<ellipse cx="110" cy="196" rx="9" ry="6" fill="#8A5D17"/>`}
+  <path d="M62 200h96l-12 52H74z" fill="#C9874A" stroke="#8A4A17" stroke-width="2.5" stroke-linejoin="round"/><rect x="56" y="192" width="108" height="14" rx="5" fill="#B4743A" stroke="#8A4A17" stroke-width="2.5"/></svg>`; };
+const G = () => plan().game;
+function gameHTML() {
+  const g = G();
+  if (!g) return C.isT ? `<div class="cls-pane game-pick"><header><h2>${t('Classroom games', 'ألعاب الحصة')}</h2></header><p class="small muted" style="margin-top:0">${t('Pick a game and the number of steps. Every time the student answers correctly, press “Right answer”.', 'اختار اللعبة وعدد الخطوات. كل ما الطالب يجاوب صح اضغط «إجابة صح».')}</p>
+    <div class="gp-cards">${Object.entries(GAMES).map(([k, v], i) => `<label class="gp-card"><input type="radio" name="gk" value="${k}" ${i === 0 ? 'checked' : ''}><span class="gp-ico">${k === 'rabbit' ? RABBIT : k === 'plant' ? plantSvg(.7) : `<span class="g-mini-jar">${STAR}</span>`}</span><b>${t(...v[0])}</b><small>${t(...v[1])}</small></label>`).join('')}</div>
+    <div class="gp-row"><label class="small" for="gn"><b>${t('Number of steps', 'عدد الخطوات')}</b></label><select class="input" id="gn">${[3, 4, 5, 6, 7, 8, 10, 12, 15, 20].map(x => `<option ${x === 6 ? 'selected' : ''}>${x}</option>`).join('')}</select><button class="btn" data-act="gstart">${ic('play', 18)} ${t('Start game', 'ابدأ اللعبة')}</button></div></div>` : '';
+  const done = g.p >= g.n, title = t(...GAMES[g.k][0]);
+  const stage = g.k === 'rabbit' ? `<div class="g-track"><div class="g-stones">${[...Array(g.n + 1)].map((_, i) => `<i class="${i <= g.p ? 'on' : ''}" style="--i:${i / g.n}"></i>`).join('')}</div><div class="g-carrot ${done ? 'eaten' : ''}">${CARROT}</div><div class="g-rabbit" data-gx>${RABBIT}</div></div>`
+    : g.k === 'plant' ? `<div class="g-plant" data-gx>${plantSvg(g.p / g.n)}</div>`
+    : `<div class="g-jar-w"><div class="g-jar" style="--cols:${g.n > 12 ? 5 : g.n > 6 ? 4 : 3}">${[...Array(g.n)].map((_, i) => `<i class="${i < g.p ? 'on' : ''} ${i === g.p - 1 ? 'new' : ''}">${STAR}</i>`).join('')}</div></div>`;
+  return `<div class="game gm-${g.k} ${done ? 'won' : ''}"><div class="g-head"><b>${title}</b><span class="g-cnt num">${n(Math.min(g.p, g.n))} / ${n(g.n)}</span></div>
+   <div class="g-stage">${stage}${done ? `<div class="g-win"><div class="stk-burst big">${[...Array(14)].map((_, i) => `<i style="--a:${i * 26}deg;--c:${['#E9B96E', '#7EAA83', '#245C45', '#D9604A', '#2D6A8A'][i % 5]}"></i>`).join('')}</div><b>${t('You did it!', 'برافو! كسبت!')}</b></div>` : ''}</div>
+   ${C.isT ? `<div class="g-ctl"><button class="btn g-ok" data-act="gstep" data-k="1" ${done ? 'disabled' : ''}>${ic('check', 20)} ${t('Right answer (+1 step)', 'إجابة صح (+ خطوة)')}</button><button class="btn ghost sm" data-act="gstep" data-k="-1" ${g.p <= 0 ? 'disabled' : ''}>${t('Step back', 'رجوع خطوة')}</button><button class="btn ghost sm" data-act="greset">${t('Play again', 'العب تاني')}</button><button class="btn text sm" data-act="gend">${t('End game', 'إنهاء اللعبة')}</button></div>`
+    : `<p class="g-tip small">${done ? t('Great job! 🌟', 'شاطر جدًا! 🌟') : t(...GAMES[g.k][1])}</p>`}</div>`;
+}
+C.gp = null;
+function gamePaint() {
+  const g = G(), el = $('[data-gx]'), prev = C.gp; C.gp = g ? { id: g.id, p: g.p } : null;
+  if (!g) return; const x = Math.min(1, g.p / g.n), same = prev && prev.id === g.id, d = same ? g.p - prev.p : 0;
+  if (g.k === 'rabbit' && el) { const px = same ? Math.min(1, prev.p / g.n) : x; el.style.setProperty('--x', px); if (px !== x) requestAnimationFrame(() => requestAnimationFrame(() => { el.style.setProperty('--x', x); if (d > 0) { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); } })); }
+  if (!same || !d || C.tab !== 'game') return;
+  if (g.p >= g.n && prev.p < g.n) setTimeout(SFX.win, g.k === 'rabbit' ? 650 : 200);
+  else if (d > 0) (g.k === 'rabbit' ? SFX.hop : g.k === 'plant' ? SFX.grow : SFX.drop)(); else SFX.back();
+}
+Object.assign(ACTS, {
+  gstart: () => { const k = $('input[name=gk]:checked')?.value || 'rabbit', nn = +val('gn') || 6; C.tab = 'game'; ac(); setPlan({ game: { id: Date.now(), k, n: nn, p: 0 } }); },
+  gstep: d => { const g = G(); if (!g) return; ac(); setPlan({ game: { ...g, p: Math.max(0, Math.min(g.n, g.p + +d.k)) } }); },
+  greset: () => { const g = G(); if (g) setPlan({ game: { ...g, id: Date.now(), p: 0 } }); },
+  gend: () => setPlan({ game: null }),
+});
+
 /* NAPTA platform — admin */
-NAV.admin = [['a-home', 'home', ['Overview', 'نظرة عامة']], ['a-payments', 'card', ['Payments', 'المدفوعات']], ['a-children', 'users', ['Students', 'الطلاب']], ['a-teachers', 'book', ['Teachers', 'المعلمون']], ['a-lessons', 'cal', ['Lessons', 'الحصص']], ['a-packages', 'gear', ['Packages', 'الباقات']]];
+NAV.admin = [['a-home', 'home', ['Overview', 'نظرة عامة']], ['a-payments', 'card', ['Payments', 'المدفوعات']], ['a-children', 'users', ['Students', 'الطلاب']], ['a-teachers', 'book', ['Teachers', 'المعلمون']], ['a-schedule', 'clock', ['Teachers’ schedule', 'جدول المعلمين']], ['a-lessons', 'cal', ['Lessons', 'الحصص']], ['a-packages', 'gear', ['Packages', 'الباقات']]];
 VIEWS['a-home'] = { role: 'admin', title: ['Overview', 'نظرة عامة'], async render() {
   const c = async (tb, f) => { let x = sb.from(tb).select('*', { count: 'exact', head: true }); if (f) x = f(x); const { count } = await x; return count || 0; };
   const [pay, tr, cr, kids, today] = await Promise.all([c('payments', x => x.eq('status', 'pending')), c('trial_requests', x => x.eq('status', 'new')), c('change_requests', x => x.eq('status', 'pending')), c('children'), c('lessons', x => x.gte('starts_at', new Date(new Date().setHours(0, 0, 0, 0)).toISOString()).lt('starts_at', new Date(new Date().setHours(24, 0, 0, 0)).toISOString()))]);
@@ -783,11 +917,12 @@ ACTS.verify = async d => { const note = d.ok === '1' ? null : prompt(t('Reason s
 
 VIEWS['a-children'] = { role: 'admin', title: ['Students', 'الطلاب'], async render() {
   const [ks, ts] = await Promise.all([q(sb.from('children').select('*, parent:profiles!children_parent_id_fkey(full_name, phone), subscriptions(*)').order('created_at', { ascending: false })), teachersList()]);
-  return `<div class="panel" style="padding:8px 12px"><table class="tbl stack"><thead><tr><th>${t('Student', 'الطالب')}</th><th>${t('Parent', 'ولي الأمر')}</th><th>${t('Package', 'الباقة')}</th><th>${t('Teacher', 'المعلم')}</th><th></th></tr></thead><tbody>${ks.map(k => { const s = (k.subscriptions || []).find(x => x.active);
+  return `<div class="panel" style="padding:8px 12px"><table class="tbl stack"><thead><tr><th>${t('Student', 'الطالب')}</th><th>${t('Parent', 'ولي الأمر')}</th><th>${t('Package', 'الباقة')}</th><th>${t('Teacher', 'المعلم')}</th><th>${t('Meet link', 'لينك Meet')}</th><th></th></tr></thead><tbody>${ks.map(k => { const s = (k.subscriptions || []).find(x => x.active);
     return `<tr><td data-l="${t('Student', 'الطالب')}"><b>${esc(k.name)}</b><div class="xs muted">${t(...PROG[k.program])}${k.birth_year ? ' · ' + ageOf(k.birth_year) : ''}</div></td><td data-l="${t('Parent', 'ولي الأمر')}">${esc(k.parent?.full_name)}<div class="xs"><a dir="ltr" href="https://wa.me/${waNum(k.parent?.phone)}" target="_blank" rel="noopener">${esc(k.parent?.phone || '')}</a></div></td><td data-l="${t('Package', 'الباقة')}">${s ? `${n(s.lessons_total - s.lessons_used)} / ${n(s.lessons_total)}` : '—'}</td>
-     <td data-l="${t('Teacher', 'المعلم')}"><select class="input" style="min-height:38px" data-chg="tch" data-id="${k.id}"><option value="">—</option>${ts.map(x => `<option value="${x.id}" ${x.id === k.teacher_id ? 'selected' : ''}>${esc(x.profile?.full_name)}</option>`).join('')}</select></td><td><button class="btn ghost sm" data-act="sched" data-c="${k.id}">${t('Schedule', 'جدولة')}</button></td></tr>`; }).join('')}</tbody></table>${ks.length ? '' : emptyBox('users', t('No students yet', 'لا يوجد طلاب'), '')}</div>`;
+     <td data-l="${t('Teacher', 'المعلم')}"><select class="input" style="min-height:38px" data-chg="tch" data-id="${k.id}"><option value="">—</option>${ts.map(x => `<option value="${x.id}" ${x.id === k.teacher_id ? 'selected' : ''}>${esc(x.profile?.full_name)}</option>`).join('')}</select></td><td data-l="${t('Meet link', 'لينك Meet')}"><input class="input" dir="ltr" style="min-height:38px;min-width:190px;font-size:13px" type="url" placeholder="https://meet.google.com/…" value="${esc(k.meet_link || '')}" data-chg="cmeet" data-id="${k.id}"></td><td><button class="btn ghost sm" data-act="sched" data-c="${k.id}">${t('Schedule', 'جدولة')}</button></td></tr>`; }).join('')}</tbody></table>${ks.length ? '' : emptyBox('users', t('No students yet', 'لا يوجد طلاب'), '')}</div>`;
 } };
 const teachersList = () => q(sb.from('teachers').select('id, active, meet_link, profile:profiles(full_name, phone)').order('id'));
+document.addEventListener('change', async e => { if (e.target.dataset.chg !== 'cmeet') return; const v = e.target.value.trim(); if (v && !/^https:\/\/\S+$/.test(v)) return toast(t('Paste a full link that starts with https://', 'الصق لينك كامل يبدأ بـ https://'), 1); await q(sb.from('children').update({ meet_link: v }).eq('id', e.target.dataset.id)); toast(v ? t('Meet link saved for this student', 'تم حفظ لينك Meet للطالب') : t('Meet link removed', 'تم حذف اللينك')); });
 document.addEventListener('change', async e => { if (e.target.dataset.chg !== 'tch') return; await q(sb.from('children').update({ teacher_id: e.target.value || null }).eq('id', e.target.dataset.id)); toast(t('Teacher assigned', 'تم تعيين المعلم')); });
 ACTS.sched = async d => {
   const [k, ts, av] = await Promise.all([q(sb.from('children').select('*, subscriptions(*)').eq('id', d.c).single()), teachersList(), q(sb.from('availability').select('*'))]);
@@ -839,6 +974,42 @@ VIEWS['a-packages'] = { role: 'admin', title: ['Packages', 'الباقات'], as
 } };
 FORMS.pkF = async f => { const g = k => f.querySelector(`[name=${k}]`); await q(sb.from('packages').update({ name_ar: g('name_ar').value, name_en: g('name_en').value, lessons: +g('lessons').value, minutes: +g('minutes').value, price_egp: +g('price_egp').value, active: g('active').checked }).eq('id', f.dataset.id)); toast(t('Saved', 'تم الحفظ')); };
 ACTS['pk-add'] = async () => { await q(sb.from('packages').insert({ name_ar: 'باقة جديدة', name_en: 'New package', lessons: 8, minutes: 30, price_egp: 800, active: false, sort: 99 })); render(); };
+
+/* ===== teachers' weekly schedule: booked slots (student names) + free slots ===== */
+const SCH = { w: 0, tid: '' };
+const satStart = w => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 1) % 7) + w * 7); return d; };
+const hm = x => { const [h, m] = String(x).split(':'); return +h * 60 + +m; };
+VIEWS['a-schedule'] = { role: 'admin', title: ['Teachers’ schedule', 'جدول المعلمين'], async render() {
+  const from = satStart(SCH.w), to = new Date(from.getTime() + 7 * 864e5);
+  const [ts, av, ls] = await Promise.all([teachersList(), q(sb.from('availability').select('*')), q(sb.from('lessons').select('id, teacher_id, starts_at, minutes, status, is_trial, child:children(name)').gte('starts_at', from.toISOString()).lt('starts_at', to.toISOString()).neq('status', 'cancelled').order('starts_at'))]);
+  const days = [...Array(7)].map((_, i) => { const d = new Date(from); d.setDate(from.getDate() + i); return d; });
+  const today = new Date().toDateString();
+  const list = ts.filter(x => !SCH.tid || x.id === SCH.tid);
+  const grid = x => {
+    const A = av.filter(a => a.teacher_id === x.id), Ls = ls.filter(l => l.teacher_id === x.id);
+    const lm = l => { const d = new Date(l.starts_at); return d.getHours() * 60 + d.getMinutes(); };
+    let lo = Math.min(...A.map(a => hm(a.start_time)), ...Ls.map(lm)), hi = Math.max(...A.map(a => hm(a.end_time)), ...Ls.map(l => lm(l) + (l.minutes || 30)));
+    if (!isFinite(lo)) { lo = 15 * 60; hi = 21 * 60; } lo = Math.floor(lo / 30) * 30; hi = Math.ceil(hi / 30) * 30;
+    const slots = []; for (let m = lo; m < hi; m += 30) slots.push(m);
+    let free = 0, booked = 0; const seen = new Set();
+    const cell = (d, m) => {
+      const l = Ls.find(l => { const s = new Date(l.starts_at); return s.toDateString() === d.toDateString() && lm(l) < m + 30 && lm(l) + (l.minutes || 30) > m; });
+      if (l) { if (!seen.has(l.id)) { seen.add(l.id); booked++; } return `<td class="b ${l.is_trial ? 'tr' : ''} ${l.status === 'done' ? 'dn' : ''}" title="${esc(l.child?.name || '')} · ${fT(l.starts_at)}"><b>${esc(l.child?.name || '—')}</b><small>${l.is_trial ? t('Trial', 'تجريبية') : lst(l.status).replace(/<[^>]+>/g, '')}</small></td>`; }
+      const ok = A.some(a => a.weekday === d.getDay() && hm(a.start_time) <= m && hm(a.end_time) >= m + 30);
+      if (ok) { free++; return `<td class="f"><span>${t('Free', 'متاح')}</span></td>`; }
+      return `<td class="o"></td>`;
+    };
+    const lbl = m => fT(new Date(2026, 0, 1, Math.floor(m / 60), m % 60));
+    const body = `<div class="sch-wrap"><table class="sch"><thead><tr><th></th>${days.map(d => `<th class="${d.toDateString() === today ? 'td' : ''}">${t(...WD[d.getDay()])}<small>${fD(d, { day: 'numeric', month: 'short' })}</small></th>`).join('')}</tr></thead><tbody>${slots.map(m => `<tr><th class="num">${lbl(m)}</th>${days.map(d => cell(d, m)).join('')}</tr>`).join('')}</tbody></table></div>`;
+    return `<section class="panel c12"><header><h2>${esc(x.profile?.full_name || '')}</h2><span class="sch-k">${st('ok', `${n(booked)} ${t('booked', 'محجوزة')}`)} ${st('mute', `${n(free)} ${t('free slots', 'مواعيد فاضية')}`)}</span></header>${A.length ? '' : `<p class="xs muted" style="margin-top:0">${t('This teacher has not set availability yet.', 'المعلم لسه محددش مواعيده المتاحة.')}</p>`}${body}</section>`;
+  };
+  return `<div class="sch-bar panel"><div class="pager"><button class="tb" data-act="schw" data-k="-1" aria-label="${t('Previous week', 'الأسبوع اللي فات')}">${ic('chev', 18, 'flip back')}</button><b class="small">${fD(days[0], { day: 'numeric', month: 'short' })} – ${fD(days[6], { day: 'numeric', month: 'short' })}</b><button class="tb" data-act="schw" data-k="1" aria-label="${t('Next week', 'الأسبوع الجاي')}">${ic('chev', 18, 'flip')}</button>${SCH.w ? `<button class="btn text sm" data-act="schw" data-k="0">${t('This week', 'الأسبوع ده')}</button>` : ''}</div>
+   <select class="input" style="min-height:40px;max-width:240px" data-chg="scht"><option value="">${t('All teachers', 'كل المعلمين')}</option>${ts.map(x => `<option value="${x.id}" ${x.id === SCH.tid ? 'selected' : ''}>${esc(x.profile?.full_name)}</option>`).join('')}</select>
+   <div class="legend" style="margin:0"><span><i style="background:var(--forest)"></i>${t('Booked', 'محجوز')}</span><span><i style="background:var(--gold)"></i>${t('Trial', 'تجريبية')}</span><span><i style="background:var(--botanical)"></i>${t('Free', 'متاح')}</span><span><i style="background:#F1ECE0"></i>${t('Off', 'غير متاح')}</span></div></div>
+  <div class="dash" style="margin-top:14px">${list.map(grid).join('') || emptyBox('users', t('No teachers yet', 'لا يوجد معلمون'), '')}</div>`;
+} };
+ACTS.schw = d => { SCH.w = d.k === '0' ? 0 : SCH.w + +d.k; render(); };
+document.addEventListener('change', e => { if (e.target.dataset.chg === 'scht') { SCH.tid = e.target.value; render(); } });
 
 boot();
 }

@@ -1,5 +1,5 @@
 /* NAPTA platform — admin */
-NAV.admin = [['a-home', 'home', ['Overview', 'نظرة عامة']], ['a-payments', 'card', ['Payments', 'المدفوعات']], ['a-children', 'users', ['Students', 'الطلاب']], ['a-teachers', 'book', ['Teachers', 'المعلمون']], ['a-lessons', 'cal', ['Lessons', 'الحصص']], ['a-packages', 'gear', ['Packages', 'الباقات']]];
+NAV.admin = [['a-home', 'home', ['Overview', 'نظرة عامة']], ['a-payments', 'card', ['Payments', 'المدفوعات']], ['a-children', 'users', ['Students', 'الطلاب']], ['a-teachers', 'book', ['Teachers', 'المعلمون']], ['a-schedule', 'clock', ['Teachers’ schedule', 'جدول المعلمين']], ['a-lessons', 'cal', ['Lessons', 'الحصص']], ['a-packages', 'gear', ['Packages', 'الباقات']]];
 VIEWS['a-home'] = { role: 'admin', title: ['Overview', 'نظرة عامة'], async render() {
   const c = async (tb, f) => { let x = sb.from(tb).select('*', { count: 'exact', head: true }); if (f) x = f(x); const { count } = await x; return count || 0; };
   const [pay, tr, cr, kids, today] = await Promise.all([c('payments', x => x.eq('status', 'pending')), c('trial_requests', x => x.eq('status', 'new')), c('change_requests', x => x.eq('status', 'pending')), c('children'), c('lessons', x => x.gte('starts_at', new Date(new Date().setHours(0, 0, 0, 0)).toISOString()).lt('starts_at', new Date(new Date().setHours(24, 0, 0, 0)).toISOString()))]);
@@ -28,11 +28,12 @@ ACTS.verify = async d => { const note = d.ok === '1' ? null : prompt(t('Reason s
 
 VIEWS['a-children'] = { role: 'admin', title: ['Students', 'الطلاب'], async render() {
   const [ks, ts] = await Promise.all([q(sb.from('children').select('*, parent:profiles!children_parent_id_fkey(full_name, phone), subscriptions(*)').order('created_at', { ascending: false })), teachersList()]);
-  return `<div class="panel" style="padding:8px 12px"><table class="tbl stack"><thead><tr><th>${t('Student', 'الطالب')}</th><th>${t('Parent', 'ولي الأمر')}</th><th>${t('Package', 'الباقة')}</th><th>${t('Teacher', 'المعلم')}</th><th></th></tr></thead><tbody>${ks.map(k => { const s = (k.subscriptions || []).find(x => x.active);
+  return `<div class="panel" style="padding:8px 12px"><table class="tbl stack"><thead><tr><th>${t('Student', 'الطالب')}</th><th>${t('Parent', 'ولي الأمر')}</th><th>${t('Package', 'الباقة')}</th><th>${t('Teacher', 'المعلم')}</th><th>${t('Meet link', 'لينك Meet')}</th><th></th></tr></thead><tbody>${ks.map(k => { const s = (k.subscriptions || []).find(x => x.active);
     return `<tr><td data-l="${t('Student', 'الطالب')}"><b>${esc(k.name)}</b><div class="xs muted">${t(...PROG[k.program])}${k.birth_year ? ' · ' + ageOf(k.birth_year) : ''}</div></td><td data-l="${t('Parent', 'ولي الأمر')}">${esc(k.parent?.full_name)}<div class="xs"><a dir="ltr" href="https://wa.me/${waNum(k.parent?.phone)}" target="_blank" rel="noopener">${esc(k.parent?.phone || '')}</a></div></td><td data-l="${t('Package', 'الباقة')}">${s ? `${n(s.lessons_total - s.lessons_used)} / ${n(s.lessons_total)}` : '—'}</td>
-     <td data-l="${t('Teacher', 'المعلم')}"><select class="input" style="min-height:38px" data-chg="tch" data-id="${k.id}"><option value="">—</option>${ts.map(x => `<option value="${x.id}" ${x.id === k.teacher_id ? 'selected' : ''}>${esc(x.profile?.full_name)}</option>`).join('')}</select></td><td><button class="btn ghost sm" data-act="sched" data-c="${k.id}">${t('Schedule', 'جدولة')}</button></td></tr>`; }).join('')}</tbody></table>${ks.length ? '' : emptyBox('users', t('No students yet', 'لا يوجد طلاب'), '')}</div>`;
+     <td data-l="${t('Teacher', 'المعلم')}"><select class="input" style="min-height:38px" data-chg="tch" data-id="${k.id}"><option value="">—</option>${ts.map(x => `<option value="${x.id}" ${x.id === k.teacher_id ? 'selected' : ''}>${esc(x.profile?.full_name)}</option>`).join('')}</select></td><td data-l="${t('Meet link', 'لينك Meet')}"><input class="input" dir="ltr" style="min-height:38px;min-width:190px;font-size:13px" type="url" placeholder="https://meet.google.com/…" value="${esc(k.meet_link || '')}" data-chg="cmeet" data-id="${k.id}"></td><td><button class="btn ghost sm" data-act="sched" data-c="${k.id}">${t('Schedule', 'جدولة')}</button></td></tr>`; }).join('')}</tbody></table>${ks.length ? '' : emptyBox('users', t('No students yet', 'لا يوجد طلاب'), '')}</div>`;
 } };
 const teachersList = () => q(sb.from('teachers').select('id, active, meet_link, profile:profiles(full_name, phone)').order('id'));
+document.addEventListener('change', async e => { if (e.target.dataset.chg !== 'cmeet') return; const v = e.target.value.trim(); if (v && !/^https:\/\/\S+$/.test(v)) return toast(t('Paste a full link that starts with https://', 'الصق لينك كامل يبدأ بـ https://'), 1); await q(sb.from('children').update({ meet_link: v }).eq('id', e.target.dataset.id)); toast(v ? t('Meet link saved for this student', 'تم حفظ لينك Meet للطالب') : t('Meet link removed', 'تم حذف اللينك')); });
 document.addEventListener('change', async e => { if (e.target.dataset.chg !== 'tch') return; await q(sb.from('children').update({ teacher_id: e.target.value || null }).eq('id', e.target.dataset.id)); toast(t('Teacher assigned', 'تم تعيين المعلم')); });
 ACTS.sched = async d => {
   const [k, ts, av] = await Promise.all([q(sb.from('children').select('*, subscriptions(*)').eq('id', d.c).single()), teachersList(), q(sb.from('availability').select('*'))]);
@@ -84,3 +85,39 @@ VIEWS['a-packages'] = { role: 'admin', title: ['Packages', 'الباقات'], as
 } };
 FORMS.pkF = async f => { const g = k => f.querySelector(`[name=${k}]`); await q(sb.from('packages').update({ name_ar: g('name_ar').value, name_en: g('name_en').value, lessons: +g('lessons').value, minutes: +g('minutes').value, price_egp: +g('price_egp').value, active: g('active').checked }).eq('id', f.dataset.id)); toast(t('Saved', 'تم الحفظ')); };
 ACTS['pk-add'] = async () => { await q(sb.from('packages').insert({ name_ar: 'باقة جديدة', name_en: 'New package', lessons: 8, minutes: 30, price_egp: 800, active: false, sort: 99 })); render(); };
+
+/* ===== teachers' weekly schedule: booked slots (student names) + free slots ===== */
+const SCH = { w: 0, tid: '' };
+const satStart = w => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 1) % 7) + w * 7); return d; };
+const hm = x => { const [h, m] = String(x).split(':'); return +h * 60 + +m; };
+VIEWS['a-schedule'] = { role: 'admin', title: ['Teachers’ schedule', 'جدول المعلمين'], async render() {
+  const from = satStart(SCH.w), to = new Date(from.getTime() + 7 * 864e5);
+  const [ts, av, ls] = await Promise.all([teachersList(), q(sb.from('availability').select('*')), q(sb.from('lessons').select('id, teacher_id, starts_at, minutes, status, is_trial, child:children(name)').gte('starts_at', from.toISOString()).lt('starts_at', to.toISOString()).neq('status', 'cancelled').order('starts_at'))]);
+  const days = [...Array(7)].map((_, i) => { const d = new Date(from); d.setDate(from.getDate() + i); return d; });
+  const today = new Date().toDateString();
+  const list = ts.filter(x => !SCH.tid || x.id === SCH.tid);
+  const grid = x => {
+    const A = av.filter(a => a.teacher_id === x.id), Ls = ls.filter(l => l.teacher_id === x.id);
+    const lm = l => { const d = new Date(l.starts_at); return d.getHours() * 60 + d.getMinutes(); };
+    let lo = Math.min(...A.map(a => hm(a.start_time)), ...Ls.map(lm)), hi = Math.max(...A.map(a => hm(a.end_time)), ...Ls.map(l => lm(l) + (l.minutes || 30)));
+    if (!isFinite(lo)) { lo = 15 * 60; hi = 21 * 60; } lo = Math.floor(lo / 30) * 30; hi = Math.ceil(hi / 30) * 30;
+    const slots = []; for (let m = lo; m < hi; m += 30) slots.push(m);
+    let free = 0, booked = 0; const seen = new Set();
+    const cell = (d, m) => {
+      const l = Ls.find(l => { const s = new Date(l.starts_at); return s.toDateString() === d.toDateString() && lm(l) < m + 30 && lm(l) + (l.minutes || 30) > m; });
+      if (l) { if (!seen.has(l.id)) { seen.add(l.id); booked++; } return `<td class="b ${l.is_trial ? 'tr' : ''} ${l.status === 'done' ? 'dn' : ''}" title="${esc(l.child?.name || '')} · ${fT(l.starts_at)}"><b>${esc(l.child?.name || '—')}</b><small>${l.is_trial ? t('Trial', 'تجريبية') : lst(l.status).replace(/<[^>]+>/g, '')}</small></td>`; }
+      const ok = A.some(a => a.weekday === d.getDay() && hm(a.start_time) <= m && hm(a.end_time) >= m + 30);
+      if (ok) { free++; return `<td class="f"><span>${t('Free', 'متاح')}</span></td>`; }
+      return `<td class="o"></td>`;
+    };
+    const lbl = m => fT(new Date(2026, 0, 1, Math.floor(m / 60), m % 60));
+    const body = `<div class="sch-wrap"><table class="sch"><thead><tr><th></th>${days.map(d => `<th class="${d.toDateString() === today ? 'td' : ''}">${t(...WD[d.getDay()])}<small>${fD(d, { day: 'numeric', month: 'short' })}</small></th>`).join('')}</tr></thead><tbody>${slots.map(m => `<tr><th class="num">${lbl(m)}</th>${days.map(d => cell(d, m)).join('')}</tr>`).join('')}</tbody></table></div>`;
+    return `<section class="panel c12"><header><h2>${esc(x.profile?.full_name || '')}</h2><span class="sch-k">${st('ok', `${n(booked)} ${t('booked', 'محجوزة')}`)} ${st('mute', `${n(free)} ${t('free slots', 'مواعيد فاضية')}`)}</span></header>${A.length ? '' : `<p class="xs muted" style="margin-top:0">${t('This teacher has not set availability yet.', 'المعلم لسه محددش مواعيده المتاحة.')}</p>`}${body}</section>`;
+  };
+  return `<div class="sch-bar panel"><div class="pager"><button class="tb" data-act="schw" data-k="-1" aria-label="${t('Previous week', 'الأسبوع اللي فات')}">${ic('chev', 18, 'flip back')}</button><b class="small">${fD(days[0], { day: 'numeric', month: 'short' })} – ${fD(days[6], { day: 'numeric', month: 'short' })}</b><button class="tb" data-act="schw" data-k="1" aria-label="${t('Next week', 'الأسبوع الجاي')}">${ic('chev', 18, 'flip')}</button>${SCH.w ? `<button class="btn text sm" data-act="schw" data-k="0">${t('This week', 'الأسبوع ده')}</button>` : ''}</div>
+   <select class="input" style="min-height:40px;max-width:240px" data-chg="scht"><option value="">${t('All teachers', 'كل المعلمين')}</option>${ts.map(x => `<option value="${x.id}" ${x.id === SCH.tid ? 'selected' : ''}>${esc(x.profile?.full_name)}</option>`).join('')}</select>
+   <div class="legend" style="margin:0"><span><i style="background:var(--forest)"></i>${t('Booked', 'محجوز')}</span><span><i style="background:var(--gold)"></i>${t('Trial', 'تجريبية')}</span><span><i style="background:var(--botanical)"></i>${t('Free', 'متاح')}</span><span><i style="background:#F1ECE0"></i>${t('Off', 'غير متاح')}</span></div></div>
+  <div class="dash" style="margin-top:14px">${list.map(grid).join('') || emptyBox('users', t('No teachers yet', 'لا يوجد معلمون'), '')}</div>`;
+} };
+ACTS.schw = d => { SCH.w = d.k === '0' ? 0 : SCH.w + +d.k; render(); };
+document.addEventListener('change', e => { if (e.target.dataset.chg === 'scht') { SCH.tid = e.target.value; render(); } });
